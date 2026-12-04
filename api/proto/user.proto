@@ -1,0 +1,79 @@
+syntax = "proto3";
+
+package user;
+
+option go_package = "/userv1;userv1";
+
+import "google/protobuf/empty.proto";
+
+service UserService {
+  rpc Registration(RegistrationRequest)   returns (AuthResponse);
+  rpc Auth(AuthRequest)                   returns (AuthResponse);
+  rpc ResetPassword(ResetPasswordRequest) returns (google.protobuf.Empty);
+  rpc ChangePassword(ChangePasswordRequest) returns (google.protobuf.Empty);
+  rpc UpdateUser(UpdateUserRequest)       returns (User);
+  rpc GetUser(GetUserRequest) returns (PublicUser);
+  rpc GetUsers(GetUsersRequest) returns (GetUsersResponse);
+}
+
+message PublicUser { int32 id = 1; string name = 2; string bio = 3; }
+
+// ---------- Сущность ----------
+
+message User {
+  int32 id = 1;
+  string name = 2;
+  string email = 3;
+  string bio = 4;
+}
+
+// ---------- Auth ----------
+
+message AuthResponse {
+  string access_token = 1;
+  User user = 3;
+}
+
+message RegistrationRequest {
+  string name = 1;
+  string email = 2;
+  string password = 3; // min 8, см. validate
+}
+
+message AuthRequest {
+  string email = 1;
+  string password = 2;
+}
+
+message ResetPasswordRequest {
+  // два подхода — выбери один
+  string email = 1;          // запрос письма со ссылкой/кодом
+  // string token = 2;       // если сброс по токену
+  // string new_password = 3;
+}
+
+message ChangePasswordRequest {
+  string new_password = 3;
+}
+
+message UpdateUserRequest {
+  optional string name = 2;
+  optional string email = 3;
+  optional string bio = 4;
+}
+
+message GetUserRequest {
+  int32 id = 1;
+}
+
+message GetUsersRequest {
+  int32 offset = 1;
+  int32 limit = 2;
+
+  optional string search = 3; // по name/email (ILIKE), только для админки
+}
+
+message GetUsersResponse {
+  repeated PublicUser users = 1;
+  int32 total = 2;
+}

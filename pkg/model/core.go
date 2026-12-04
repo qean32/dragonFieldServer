@@ -1,0 +1,74 @@
+package model
+
+import "time"
+
+type IdType struct {
+	Id int `json:"id" gorm:"primaryKey;autoIncrement"`
+}
+
+type Category struct {
+	IdType
+	Name string `json:"name" gorm:"not null;size:255"`
+}
+
+type SubCategory struct {
+	IdType
+	Name string `json:"name" gorm:"not null;size:255"`
+
+	CategoryId int       `json:"categoryId"    gorm:"index;not null"`
+	Category   *Category `json:"category,omitempty"    gorm:"foreignKey:CategoryId"`
+}
+
+type Card struct {
+	IdType
+
+	CategoryId    int `json:"categoryId"    gorm:"index;not null"`
+	SubCategoryId int `json:"subCategoryId" gorm:"index;not null"`
+	AuthorId      int `json:"authorId"      gorm:"index;not null"`
+
+	Attributes map[string]any `gorm:"serializer:json;type:jsonb"`
+
+	Category    *Category    `json:"category,omitempty"    gorm:"foreignKey:CategoryId"`
+	SubCategory *SubCategory `json:"subCategory,omitempty" gorm:"foreignKey:SubCategoryId"`
+	Author      *User        `json:"author,omitempty"      gorm:"foreignKey:AuthorId"`
+
+	Name        string `json:"name"        gorm:"not null;size:255"`
+	SubTitle    string `json:"subtitle"    gorm:"size:255"`
+	Description string `json:"description" gorm:"type:text"`
+
+	Label   string   `json:"label" gorm:"size:255"`
+	Gallery []string `json:"gallery" gorm:"serializer:json;type:jsonb"`
+
+	Tags    []Tag  `json:"tags" gorm:"serializer:json;type:jsonb;constraint:OnDelete:CASCADE;"`
+	Related []Card `json:"related,omitempty" gorm:"many2many:card_related;constraint:OnDelete:CASCADE;"`
+
+	CreatedAt time.Time `json:"createdAt"`
+	UpdatedAt time.Time `json:"updatedAt"`
+}
+
+type Tag struct {
+	IdType
+	Name string `json:"name" gorm:"not null;uniqueIndex;size:100"`
+}
+
+type RefreshToken struct {
+	IdType
+	UserId    int        `json:"UserId"     gorm:"index;not null"`
+	TokenHash string     `json:"-"          gorm:"not null;uniqueIndex;size:64"` // SHA-256 hex
+	ExpiresAt time.Time  `json:"expiresAt"  gorm:"not null;index"`
+	RevokedAt *time.Time `json:"revokedAt,omitempty"`
+	CreatedAt time.Time  `json:"createdAt"`
+}
+
+type User struct {
+	IdType
+	Name  string `json:"name"  gorm:"not null;size:255"`
+	Email string `json:"email" gorm:"not null;uniqueIndex;size:255"`
+	Bio   string `json:"bio"   gorm:"type:text"`
+	Role  string `json:"role"  gorm:"not null;size:32;default:user;index"`
+
+	ResetToken string `json:"-"         gorm:"not null;uniqueIndex;size:64"`
+
+	PasswordHash  string         `json:"-" gorm:"not null;size:255"`
+	RefreshTokens []RefreshToken `json:"-" gorm:"foreignKey:UserId"`
+}

@@ -1,32 +1,47 @@
 package main
 
 import (
-	api "dragonfieldserver/pkg/api"
-	"dragonfieldserver/pkg/repository"
-	"dragonfieldserver/pkg/service"
 	"log"
 	"net"
 
 	"google.golang.org/grpc"
+
+	"dragonfieldserver/pkg/api/cardv1"
+	"dragonfieldserver/pkg/api/tagv1"
+	"dragonfieldserver/pkg/api/userv1"
+	"dragonfieldserver/pkg/auth"
+	"dragonfieldserver/pkg/repository"
+	"dragonfieldserver/pkg/service"
 )
 
 func main() {
-	// 1. Открываем соединение с базой
+	// 1. База
 	db, err := repository.Open()
 	if err != nil {
 		log.Fatalf("не удалось открыть базу: %v", err)
 	}
 
-	// 2. Создаём репозиторий
-	itemRepo := repository.NewItemRepository(db)
+	// 2. Репозитории
+	cardRepo := repository.NewCardRepository(db)
+	tagRepo := repository.NewTagRepository(db)
+	userRepo := repository.NewUserRepository(db)
 
-	// 3. Создаём сервис, передавая ему репозиторий
-	srv := service.NewGRPCServer(itemRepo)
+	// 3. gRPC-серверы (по одному на сервис)
+	cardSrv := service.NewCardServer(cardRepo)
+	tagSrv := service.NewTagServer(tagRepo)
+	userSrv := service.NewUserServer(userRepo)
 
-	// 4. Регистрируем и запускаем gRPC-сервер
-	s := grpc.NewServer()
-	api.RegisterItemServiceServer(s, srv)
+	// 4. gRPC-сервер с интерсептором
+	s := grpc.NewServer(
+		grpc.UnaryInterceptor(auth.UnaryAuthInterceptor),
+	)
 
+	// 5. Регистрация всех сервисов
+	cardv1.RegisterCardServiceServer(s, cardSrv)
+	tagv1.RegisterTagServiceServer(s, tagSrv)
+	userv1.RegisterUserServiceServer(s, userSrv)
+
+	// 6. Запуск
 	l, err := net.Listen("tcp", ":8080")
 	if err != nil {
 		log.Fatal(err)

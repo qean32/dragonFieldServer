@@ -1,0 +1,42 @@
+syntax = "proto3";
+
+package tag;
+
+option go_package = "/tagv1;tagv1";
+
+import "google/protobuf/empty.proto";
+
+service TagService {
+  rpc CreateTag(CreateTagRequest) returns (Tag);
+  rpc GetTags(GetTagsRequest)   returns (GetTagsResponse);
+  rpc DeleteTag(DeleteTagRequest) returns (google.protobuf.Empty);
+}
+
+// ---------- Сущность ----------
+
+message Tag {
+  int32 id = 1;
+  string name = 2;
+}
+
+// ---------- Requests / Responses ----------
+
+message CreateTagRequest {
+  string name = 1;
+}
+
+message GetTagsRequest {
+  int32 offset = 1;
+  int32 limit = 2;
+
+  optional string search = 3; // фильтр по name (ILIKE)
+}
+
+message GetTagsResponse {
+  repeated Tag tags = 1;
+  int32 total = 2;
+}
+
+message DeleteTagRequest {
+  int32 id = 1;
+}

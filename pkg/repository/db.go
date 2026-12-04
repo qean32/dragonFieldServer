@@ -43,7 +43,22 @@ func Open() (*gorm.DB, error) {
 	if err != nil {
 		return nil, fmt.Errorf("open db: %w", err)
 	}
-	if err := db.AutoMigrate(&model.ItemType{}); err != nil {
+	if err := db.AutoMigrate(&model.Category{}); err != nil {
+		log.Fatalf("ошибка миграции: %v", err)
+	}
+	if err := db.AutoMigrate(&model.SubCategory{}); err != nil {
+		log.Fatalf("ошибка миграции: %v", err)
+	}
+	if err := db.AutoMigrate(&model.Tag{}); err != nil {
+		log.Fatalf("ошибка миграции: %v", err)
+	}
+	if err := db.AutoMigrate(&model.RefreshToken{}); err != nil {
+		log.Fatalf("ошибка миграции: %v", err)
+	}
+	if err := db.AutoMigrate(&model.User{}); err != nil {
+		log.Fatalf("ошибка миграции: %v", err)
+	}
+	if err := db.AutoMigrate(&model.Card{}); err != nil {
 		log.Fatalf("ошибка миграции: %v", err)
 	}
 	return db, nil

@@ -1,0 +1,125 @@
+syntax = "proto3";
+
+package card;
+
+option go_package = "/cardv1;cardv1";
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/empty.proto";
+import "user.proto";
+import "tag.proto";
+
+service CardService {
+  rpc CreateCard(CreateCardRequest) returns (Card);
+  rpc GetCard(GetCardRequest) returns (Card);
+  rpc GetCards(GetCardsRequest) returns (GetCardsResponse);
+  rpc UpdateCard(UpdateCardRequest) returns (Card);
+  rpc DeleteCard(DeleteCardRequest) returns (google.protobuf.Empty);
+}
+
+// ---------- Сущности ----------
+
+message Category {
+  int32 id = 1;
+  string name = 2;
+}
+
+message SubCategory {
+  int32 id = 1;
+  string name = 2;
+
+  int32 category_id = 3;
+  Category category = 4; // при preload
+}
+
+// ---------- Card ----------
+
+message Card {
+  int32 id = 1;
+
+  // FK
+  int32 category_id = 2;
+  int32 sub_category_id = 3;
+  int32 author_id = 4;
+
+  // Вложенные объекты (при preload)
+  Category category = 5;
+  SubCategory sub_category = 6;
+  user.User author = 7;
+
+  // Контент
+  string name = 8;
+  string subtitle = 9;
+  string description = 10;
+
+  string label = 11;
+  repeated string gallery = 12;
+
+  repeated tag.Tag tags = 13;      // полные объекты тегов
+  repeated Card related = 14;  // связанные карточки
+
+  google.protobuf.Timestamp created_at = 15;
+  google.protobuf.Timestamp updated_at = 16;
+}
+
+// ---------- Requests / Responses ----------
+
+message CreateCardRequest {
+  int32 category_id = 1;
+  int32 sub_category_id = 2;
+  int32 author_id = 3;
+
+  string name = 4;
+  string subtitle = 5;
+  string description = 6;
+
+  string label = 7;
+  repeated string gallery = 8;
+
+  repeated int32 tag_ids = 9;        // если теги — существующие
+  repeated int32 related_ids = 11;   // id связанных карточек
+}
+
+message GetCardRequest {
+  int32 id = 1;
+}
+
+message GetCardsRequest {
+  int32 skip = 1;
+  int32 get = 2;
+
+  optional int32 category_id = 3;
+  optional int32 sub_category_id = 4;
+  optional int32 author_id = 5;
+  optional string search = 6;
+
+  repeated int32 tag_ids = 7; // фильтр по тегам (логику AND/OR — на сервисе)
+}
+
+message GetCardsResponse {
+  repeated Card cards = 1;
+  int32 total = 2;
+}
+
+message UpdateCardRequest {
+  int32 id = 1;
+
+  optional int32 category_id = 2;
+  optional int32 sub_category_id = 3;
+  optional int32 author_id = 4;
+
+  optional string name = 5;
+  optional string subtitle = 6;
+  optional string description = 7;
+  optional string label = 8;
+
+  // семантика: пустой массив = очистить, отсутствие = не менять
+  repeated string gallery = 9;
+
+  repeated int32 tag_ids = 10;
+  repeated int32 related_ids = 11;
+}
+
+message DeleteCardRequest {
+  int32 id = 1;
+}
