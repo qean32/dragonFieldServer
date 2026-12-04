@@ -1,54 +1,50 @@
 package repository
 
 import (
+	"dragonfieldserver/pkg/model"
 	"fmt"
+	"log"
 	"os"
-	"regexp"
 
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 )
 
-var identRe = regexp.MustCompile(`^[a-zA-Z_][a-zA-Z0-9_]{0,62}$`)
-
 func Config(key string) string { return os.Getenv(key) }
 
-func ensureDatabase() error {
-	dbName := Config("DB_NAME")
-	if !identRe.MatchString(dbName) {
-		return fmt.Errorf("invalid DB_NAME: %q", dbName)
-	}
-
-	dsn := fmt.Sprintf(
-		"host=%s port=%s user=%s password=%s dbname=postgres sslmode=disable",
-		Config("DB_HOST"), Config("DB_PORT"), Config("DB_USER"), Config("DB_PASSWORD"),
-	)
-
-	admin, err := gorm.Open(postgres.Open(dsn), &gorm.Config{})
-	if err != nil {
-		return fmt.Errorf("connect to postgres: %w", err)
-	}
-
-	var exists bool
-	if err := admin.Raw("SELECT 1 FROM pg_database WHERE datname = ?", dbName).Scan(&exists).Error; err != nil {
-		return fmt.Errorf("check database: %w", err)
-	}
-	if !exists {
-		if err := admin.Exec(fmt.Sprintf(`CREATE DATABASE "%s"`, dbName)).Error; err != nil {
-			return fmt.Errorf("create database: %w", err)
-		}
-	}
-	return nil
-}
-
 func Open() (*gorm.DB, error) {
-	if err := ensureDatabase(); err != nil {
-		return nil, err
+	host := Config("DB_HOST")
+	if host == "" {
+		host = "localhost"
 	}
+	port := Config("DB_PORT")
+	if port == "" {
+		port = "5432"
+	}
+	user := Config("DB_USER")
+	if user == "" {
+		user = "postgres"
+	}
+	password := Config("DB_PASSWORD")
+	if password == "" {
+		password = ""
+	}
+	name := Config("DB_NAME")
+	if name == "" {
+		name = "dragonfielddb"
+	}
+
 	dsn := fmt.Sprintf(
-		"host=%s port=%s user=%s password=%s dbname=%s sslmode=disable TimeZone=%s",
-		Config("DB_HOST"), Config("DB_PORT"), Config("DB_USER"), Config("DB_PASSWORD"),
-		Config("DB_NAME"), Config("DB_TIMEZONE"),
+		"host=%s port=%s user=%s password=%s dbname=%s sslmode=disable TimeZone=Europe/Samara",
+		host, port, user, password, name,
 	)
-	return gorm.Open(postgres.Open(dsn), &gorm.Config{})
+
+	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{})
+	if err != nil {
+		return nil, fmt.Errorf("open db: %w", err)
+	}
+	if err := db.AutoMigrate(&model.ItemType{}); err != nil {
+		log.Fatalf("ошибка миграции: %v", err)
+	}
+	return db, nil
 }

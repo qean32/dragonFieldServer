@@ -30,6 +30,8 @@ func NewItemRepository(db *gorm.DB) ItemRepository {
 	return &itemRepository{db: db}
 }
 
+var _ ItemRepository = (*itemRepository)(nil)
+
 // compile-time assertion
 var _ ItemRepository = (*itemRepository)(nil)
 
@@ -68,6 +70,7 @@ func (r *itemRepository) GetItem(ctx context.Context, req *item.GetItemRequest) 
 
 	var m model.ItemType
 	err := r.db.WithContext(ctx).First(&m, req.GetId()).Error
+	fmt.Println(req.GetId())
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, ErrItemNotFound
 	}
