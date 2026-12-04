@@ -1,0 +1,65 @@
+syntax = "proto3";
+
+package item;
+
+option go_package = "/;item";
+
+import "google/protobuf/timestamp.proto";
+
+service ItemService {
+  rpc CreateItem(CreateItemRequest) returns (Item);
+  rpc GetItem(GetItemRequest) returns (Item);
+  rpc GetItems(GetItemsRequest) returns (GetItemsResponse);
+  rpc UpdateItem(UpdateItemRequest) returns (Item);
+  rpc DeleteItem(DeleteItemRequest) returns (Item);
+}
+
+message Item {
+  int32 id = 1;
+  string kind = 2; // "item"
+  string name = 3;
+  string description = 5;
+  int32 author = 7;
+  string label = 8;
+  repeated string tags = 9;
+  repeated string gallery = 10;
+  google.protobuf.Timestamp created_at = 12;
+  google.protobuf.Timestamp updated_at = 13;
+}
+
+message CreateItemRequest {
+  string name = 1;
+  string description = 3;
+  int32 author = 5;
+  string label = 6;
+  repeated string tags = 7;
+  repeated string gallery = 8;
+}
+
+message GetItemRequest {
+  int32 id = 1;
+}
+
+message GetItemsRequest {
+  int32 offset = 1;
+  int32 limit = 2;
+}
+
+message GetItemsResponse {
+  repeated Item items = 1;
+}
+
+message UpdateItemRequest {
+  int32 id = 1;
+  optional string name = 2;
+  optional string description = 4;
+  optional int32 author = 6;
+  optional string label = 7;
+  repeated string tags = 8;
+  repeated string gallery = 9;
+}
+
+message DeleteItemRequest {
+  int32 id = 1;
+}
+

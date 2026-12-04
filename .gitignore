@@ -1,0 +1,28 @@
+# Бинарники (компилируются локально)
+/bin/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Тестовые бинарники и профили
+*.test
+*.out
+coverage.txt
+coverage.html
+
+# Окружение и секреты
+.env
+.env.local
+*.pem
+*.key
+
+# Файлы IDE (VS Code, GoLand)
+.idea/
+.vscode/
+*.swp
+.DS_Store
+
+# Docker-мусор (если используется локально)
+*.log

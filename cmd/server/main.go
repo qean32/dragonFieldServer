@@ -1,8 +1,8 @@
 package main
 
 import (
-	"dragonfieldserver/pkg/adder"
 	api "dragonfieldserver/pkg/api"
+	"dragonfieldserver/pkg/service"
 	"log"
 	"net"
 
@@ -11,8 +11,8 @@ import (
 
 func main() {
 	s := grpc.NewServer()
-	srv := &adder.GRPCServer{}
-	api.RegisterAdderServer(s, srv)
+	srv := &service.GRPCServer{}
+	api.RegisterItemServiceServer(s, srv)
 
 	l, err := net.Listen("tcp", ":8080")
 	if err != nil {
