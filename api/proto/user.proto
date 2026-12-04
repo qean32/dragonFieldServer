@@ -8,12 +8,14 @@ import "google/protobuf/empty.proto";
 
 service UserService {
   rpc Registration(RegistrationRequest)   returns (AuthResponse);
-  rpc Auth(AuthRequest)                   returns (AuthResponse);
   rpc ResetPassword(ResetPasswordRequest) returns (google.protobuf.Empty);
   rpc ChangePassword(ChangePasswordRequest) returns (google.protobuf.Empty);
   rpc UpdateUser(UpdateUserRequest)       returns (User);
   rpc GetUser(GetUserRequest) returns (PublicUser);
   rpc GetUsers(GetUsersRequest) returns (GetUsersResponse);
+  rpc Auth(AuthRequest) returns (AuthResponse);
+  rpc Refresh(RefreshRequest) returns (AuthResponse);
+  rpc Logout(LogoutRequest) returns (google.protobuf.Empty);
 }
 
 message PublicUser { int32 id = 1; string name = 2; string bio = 3; }
@@ -31,7 +33,16 @@ message User {
 
 message AuthResponse {
   string access_token = 1;
+  string refresh_token = 2;  // новое поле
   User user = 3;
+}
+
+message RefreshRequest {
+  string refresh_token = 1;  // в теле, не в metadata
+}
+
+message LogoutRequest {
+  string refresh_token = 1;
 }
 
 message RegistrationRequest {

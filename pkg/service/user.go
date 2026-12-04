@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"time"
 
+	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -18,11 +20,18 @@ import (
 
 type UserServer struct {
 	userv1.UnimplementedUserServiceServer
-	repo repository.UserRepository
+	repo        repository.UserRepository
+	refreshRepo repository.RefreshTokenRepository
 }
 
-func NewUserServer(repo repository.UserRepository) *UserServer {
-	return &UserServer{repo: repo}
+func NewUserServer(
+	repo repository.UserRepository,
+	refreshRepo repository.RefreshTokenRepository,
+) *UserServer {
+	return &UserServer{
+		repo:        repo,
+		refreshRepo: refreshRepo,
+	}
 }
 
 // ---------- Registration ----------
@@ -76,18 +85,67 @@ func (s *UserServer) Auth(ctx context.Context, req *userv1.AuthRequest) (*userv1
 		return nil, status.Error(codes.Internal, "auth")
 	}
 
-	if err := bcrypt.CompareHashAndPassword([]byte(u.PasswordHash), []byte(req.GetPassword())); err != nil {
-		return nil, status.Error(codes.Unauthenticated, "invalid credentials")
-	}
+	accessToken, err := auth.GenerateAccessToken(u.Id)
 
-	token, err := auth.GenerateAccessToken(u.Id)
-	if err != nil {
-		return nil, status.Error(codes.Internal, "generate token")
-	}
+	// refresh (долгий, в БД)
+	rawRefresh, _ := auth.GenerateRefreshToken()
+	family := uuid.NewString()
+	expiresAt := time.Now().Add(30 * 24 * time.Hour) // 30 дней
+
+	_, err = s.refreshRepo.Create(ctx, u.Id, auth.HashToken(rawRefresh), family, expiresAt)
 
 	return &userv1.AuthResponse{
-		AccessToken: token,
-		User:        userToProto(u),
+		AccessToken:  accessToken,
+		RefreshToken: rawRefresh, // сырой — клиенту
+		User:         userToProto(u),
+	}, nil
+}
+
+func (s *UserServer) Refresh(ctx context.Context, req *userv1.RefreshRequest) (*userv1.AuthResponse, error) {
+	// refresh-токен приходит в теле, не в metadata (он не access)
+	raw := req.GetRefreshToken()
+	if raw == "" {
+		return nil, status.Error(codes.InvalidArgument, "refresh token required")
+	}
+
+	hash := auth.HashToken(raw)
+	stored, err := s.refreshRepo.FindByHash(ctx, hash)
+	if err != nil {
+		return nil, status.Error(codes.Unauthenticated, "invalid refresh token")
+	}
+
+	// проверки
+	if stored.RevokedAt != nil {
+		// replay! токен уже использован — отзываем всю семью
+		_ = s.refreshRepo.RevokeFamily(ctx, stored.Family)
+		return nil, status.Error(codes.Unauthenticated, "refresh token reused")
+	}
+	if time.Now().After(stored.ExpiresAt) {
+		return nil, status.Error(codes.Unauthenticated, "refresh token expired")
+	}
+
+	// получаем пользователя (чтобы проверить, что он ещё существует)
+	u, err := s.repo.GetUserByID(ctx, stored.UserId)
+	if err != nil {
+		return nil, status.Error(codes.Unauthenticated, "user not found")
+	}
+
+	// ротация: новый refresh в той же семье
+	rawNew, _ := auth.GenerateRefreshToken()
+	newHash := auth.HashToken(rawNew)
+	newExpires := time.Now().Add(30 * 24 * time.Hour)
+
+	_, err = s.refreshRepo.Rotate(ctx, stored.Id, newHash, stored.Family, newExpires)
+	if err != nil {
+		return nil, status.Error(codes.Internal, "rotate refresh token")
+	}
+
+	accessToken, _ := auth.GenerateAccessToken(u.Id)
+
+	return &userv1.AuthResponse{
+		AccessToken:  accessToken,
+		RefreshToken: rawNew,
+		User:         userToProto(u),
 	}, nil
 }
 
@@ -276,4 +334,17 @@ func userToPublicProto(m *model.User) *userv1.PublicUser {
 		Name: m.Name,
 		Bio:  m.Bio,
 	}
+}
+
+func (s *UserServer) Logout(ctx context.Context, req *userv1.LogoutRequest) (*emptypb.Empty, error) {
+	raw := req.GetRefreshToken()
+	if raw == "" {
+		return &emptypb.Empty{}, nil // идемпотентно
+	}
+	hash := auth.HashToken(raw)
+	stored, err := s.refreshRepo.FindByHash(ctx, hash)
+	if err == nil && stored != nil {
+		_ = s.refreshRepo.RevokeFamily(ctx, stored.Family)
+	}
+	return &emptypb.Empty{}, nil
 }

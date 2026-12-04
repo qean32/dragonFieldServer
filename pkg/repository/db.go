@@ -27,7 +27,7 @@ func Open() (*gorm.DB, error) {
 	}
 	password := Config("DB_PASSWORD")
 	if password == "" {
-		password = ""
+		password = "zxczxc123"
 	}
 	name := Config("DB_NAME")
 	if name == "" {

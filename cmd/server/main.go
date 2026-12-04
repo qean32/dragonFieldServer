@@ -25,11 +25,12 @@ func main() {
 	cardRepo := repository.NewCardRepository(db)
 	tagRepo := repository.NewTagRepository(db)
 	userRepo := repository.NewUserRepository(db)
+	refreshRepo := repository.NewRefreshTokenRepository(db)
 
 	// 3. gRPC-серверы (по одному на сервис)
 	cardSrv := service.NewCardServer(cardRepo)
 	tagSrv := service.NewTagServer(tagRepo)
-	userSrv := service.NewUserServer(userRepo)
+	userSrv := service.NewUserServer(userRepo, refreshRepo)
 
 	// 4. gRPC-сервер с интерсептором
 	s := grpc.NewServer(

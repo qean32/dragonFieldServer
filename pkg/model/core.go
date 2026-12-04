@@ -53,11 +53,13 @@ type Tag struct {
 
 type RefreshToken struct {
 	IdType
-	UserId    int        `json:"UserId"     gorm:"index;not null"`
-	TokenHash string     `json:"-"          gorm:"not null;uniqueIndex;size:64"` // SHA-256 hex
-	ExpiresAt time.Time  `json:"expiresAt"  gorm:"not null;index"`
-	RevokedAt *time.Time `json:"revokedAt,omitempty"`
-	CreatedAt time.Time  `json:"createdAt"`
+	UserId     int        `json:"userId"     gorm:"index;not null"`
+	TokenHash  string     `json:"-"          gorm:"not null;uniqueIndex;size:64"` // SHA-256 hex
+	Family     string     `json:"-"          gorm:"index;not null;size:36"`       // UUID семьи (цепочки ротаций)
+	ExpiresAt  time.Time  `json:"expiresAt"  gorm:"not null;index"`
+	RevokedAt  *time.Time `json:"revokedAt,omitempty"`
+	ReplacedBy string     `json:"-"          gorm:"size:64"` // хеш следующего токена (для детекта replay)
+	CreatedAt  time.Time  `json:"createdAt"`
 }
 
 type User struct {
