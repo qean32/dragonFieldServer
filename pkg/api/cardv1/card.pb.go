@@ -7,6 +7,7 @@
 package cardv1
 
 import (
+	"dragonfieldserver/pkg/api/categoryv1"
 	"dragonfieldserver/pkg/api/tagv1"
 	"dragonfieldserver/pkg/api/userv1"
 	reflect "reflect"
@@ -26,126 +27,6 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-type Category struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            int32                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *Category) Reset() {
-	*x = Category{}
-	mi := &file_card_proto_msgTypes[0]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *Category) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*Category) ProtoMessage() {}
-
-func (x *Category) ProtoReflect() protoreflect.Message {
-	mi := &file_card_proto_msgTypes[0]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use Category.ProtoReflect.Descriptor instead.
-func (*Category) Descriptor() ([]byte, []int) {
-	return file_card_proto_rawDescGZIP(), []int{0}
-}
-
-func (x *Category) GetId() int32 {
-	if x != nil {
-		return x.Id
-	}
-	return 0
-}
-
-func (x *Category) GetName() string {
-	if x != nil {
-		return x.Name
-	}
-	return ""
-}
-
-type SubCategory struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            int32                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	CategoryId    int32                  `protobuf:"varint,3,opt,name=category_id,json=categoryId,proto3" json:"category_id,omitempty"`
-	Category      *Category              `protobuf:"bytes,4,opt,name=category,proto3" json:"category,omitempty"` // при preload
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *SubCategory) Reset() {
-	*x = SubCategory{}
-	mi := &file_card_proto_msgTypes[1]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *SubCategory) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*SubCategory) ProtoMessage() {}
-
-func (x *SubCategory) ProtoReflect() protoreflect.Message {
-	mi := &file_card_proto_msgTypes[1]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use SubCategory.ProtoReflect.Descriptor instead.
-func (*SubCategory) Descriptor() ([]byte, []int) {
-	return file_card_proto_rawDescGZIP(), []int{1}
-}
-
-func (x *SubCategory) GetId() int32 {
-	if x != nil {
-		return x.Id
-	}
-	return 0
-}
-
-func (x *SubCategory) GetName() string {
-	if x != nil {
-		return x.Name
-	}
-	return ""
-}
-
-func (x *SubCategory) GetCategoryId() int32 {
-	if x != nil {
-		return x.CategoryId
-	}
-	return 0
-}
-
-func (x *SubCategory) GetCategory() *Category {
-	if x != nil {
-		return x.Category
-	}
-	return nil
-}
-
 type Card struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Id    int32                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -154,9 +35,9 @@ type Card struct {
 	SubCategoryId int32 `protobuf:"varint,3,opt,name=sub_category_id,json=subCategoryId,proto3" json:"sub_category_id,omitempty"`
 	AuthorId      int32 `protobuf:"varint,4,opt,name=author_id,json=authorId,proto3" json:"author_id,omitempty"`
 	// Вложенные объекты (при preload)
-	Category    *Category    `protobuf:"bytes,5,opt,name=category,proto3" json:"category,omitempty"`
-	SubCategory *SubCategory `protobuf:"bytes,6,opt,name=sub_category,json=subCategory,proto3" json:"sub_category,omitempty"`
-	Author      *userv1.User `protobuf:"bytes,7,opt,name=author,proto3" json:"author,omitempty"`
+	Category    *categoryv1.Category    `protobuf:"bytes,5,opt,name=category,proto3" json:"category,omitempty"`
+	SubCategory *categoryv1.SubCategory `protobuf:"bytes,6,opt,name=sub_category,json=subCategory,proto3" json:"sub_category,omitempty"`
+	Author      *userv1.User            `protobuf:"bytes,7,opt,name=author,proto3" json:"author,omitempty"`
 	// Контент
 	Name          string                 `protobuf:"bytes,8,opt,name=name,proto3" json:"name,omitempty"`
 	Subtitle      string                 `protobuf:"bytes,9,opt,name=subtitle,proto3" json:"subtitle,omitempty"`
@@ -173,7 +54,7 @@ type Card struct {
 
 func (x *Card) Reset() {
 	*x = Card{}
-	mi := &file_card_proto_msgTypes[2]
+	mi := &file_card_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -185,7 +66,7 @@ func (x *Card) String() string {
 func (*Card) ProtoMessage() {}
 
 func (x *Card) ProtoReflect() protoreflect.Message {
-	mi := &file_card_proto_msgTypes[2]
+	mi := &file_card_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -198,7 +79,7 @@ func (x *Card) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Card.ProtoReflect.Descriptor instead.
 func (*Card) Descriptor() ([]byte, []int) {
-	return file_card_proto_rawDescGZIP(), []int{2}
+	return file_card_proto_rawDescGZIP(), []int{0}
 }
 
 func (x *Card) GetId() int32 {
@@ -229,14 +110,14 @@ func (x *Card) GetAuthorId() int32 {
 	return 0
 }
 
-func (x *Card) GetCategory() *Category {
+func (x *Card) GetCategory() *categoryv1.Category {
 	if x != nil {
 		return x.Category
 	}
 	return nil
 }
 
-func (x *Card) GetSubCategory() *SubCategory {
+func (x *Card) GetSubCategory() *categoryv1.SubCategory {
 	if x != nil {
 		return x.SubCategory
 	}
@@ -331,7 +212,7 @@ type CreateCardRequest struct {
 
 func (x *CreateCardRequest) Reset() {
 	*x = CreateCardRequest{}
-	mi := &file_card_proto_msgTypes[3]
+	mi := &file_card_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -343,7 +224,7 @@ func (x *CreateCardRequest) String() string {
 func (*CreateCardRequest) ProtoMessage() {}
 
 func (x *CreateCardRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_card_proto_msgTypes[3]
+	mi := &file_card_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -356,7 +237,7 @@ func (x *CreateCardRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateCardRequest.ProtoReflect.Descriptor instead.
 func (*CreateCardRequest) Descriptor() ([]byte, []int) {
-	return file_card_proto_rawDescGZIP(), []int{3}
+	return file_card_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *CreateCardRequest) GetCategoryId() int32 {
@@ -438,7 +319,7 @@ type GetCardRequest struct {
 
 func (x *GetCardRequest) Reset() {
 	*x = GetCardRequest{}
-	mi := &file_card_proto_msgTypes[4]
+	mi := &file_card_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -450,7 +331,7 @@ func (x *GetCardRequest) String() string {
 func (*GetCardRequest) ProtoMessage() {}
 
 func (x *GetCardRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_card_proto_msgTypes[4]
+	mi := &file_card_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -463,7 +344,7 @@ func (x *GetCardRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCardRequest.ProtoReflect.Descriptor instead.
 func (*GetCardRequest) Descriptor() ([]byte, []int) {
-	return file_card_proto_rawDescGZIP(), []int{4}
+	return file_card_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *GetCardRequest) GetId() int32 {
@@ -488,7 +369,7 @@ type GetCardsRequest struct {
 
 func (x *GetCardsRequest) Reset() {
 	*x = GetCardsRequest{}
-	mi := &file_card_proto_msgTypes[5]
+	mi := &file_card_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -500,7 +381,7 @@ func (x *GetCardsRequest) String() string {
 func (*GetCardsRequest) ProtoMessage() {}
 
 func (x *GetCardsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_card_proto_msgTypes[5]
+	mi := &file_card_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -513,7 +394,7 @@ func (x *GetCardsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCardsRequest.ProtoReflect.Descriptor instead.
 func (*GetCardsRequest) Descriptor() ([]byte, []int) {
-	return file_card_proto_rawDescGZIP(), []int{5}
+	return file_card_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *GetCardsRequest) GetSkip() int32 {
@@ -575,7 +456,7 @@ type GetCardsResponse struct {
 
 func (x *GetCardsResponse) Reset() {
 	*x = GetCardsResponse{}
-	mi := &file_card_proto_msgTypes[6]
+	mi := &file_card_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -587,7 +468,7 @@ func (x *GetCardsResponse) String() string {
 func (*GetCardsResponse) ProtoMessage() {}
 
 func (x *GetCardsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_card_proto_msgTypes[6]
+	mi := &file_card_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -600,7 +481,7 @@ func (x *GetCardsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCardsResponse.ProtoReflect.Descriptor instead.
 func (*GetCardsResponse) Descriptor() ([]byte, []int) {
-	return file_card_proto_rawDescGZIP(), []int{6}
+	return file_card_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *GetCardsResponse) GetCards() []*Card {
@@ -637,7 +518,7 @@ type UpdateCardRequest struct {
 
 func (x *UpdateCardRequest) Reset() {
 	*x = UpdateCardRequest{}
-	mi := &file_card_proto_msgTypes[7]
+	mi := &file_card_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -649,7 +530,7 @@ func (x *UpdateCardRequest) String() string {
 func (*UpdateCardRequest) ProtoMessage() {}
 
 func (x *UpdateCardRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_card_proto_msgTypes[7]
+	mi := &file_card_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -662,7 +543,7 @@ func (x *UpdateCardRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateCardRequest.ProtoReflect.Descriptor instead.
 func (*UpdateCardRequest) Descriptor() ([]byte, []int) {
-	return file_card_proto_rawDescGZIP(), []int{7}
+	return file_card_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *UpdateCardRequest) GetId() int32 {
@@ -751,7 +632,7 @@ type DeleteCardRequest struct {
 
 func (x *DeleteCardRequest) Reset() {
 	*x = DeleteCardRequest{}
-	mi := &file_card_proto_msgTypes[8]
+	mi := &file_card_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -763,7 +644,7 @@ func (x *DeleteCardRequest) String() string {
 func (*DeleteCardRequest) ProtoMessage() {}
 
 func (x *DeleteCardRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_card_proto_msgTypes[8]
+	mi := &file_card_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -776,7 +657,7 @@ func (x *DeleteCardRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteCardRequest.ProtoReflect.Descriptor instead.
 func (*DeleteCardRequest) Descriptor() ([]byte, []int) {
-	return file_card_proto_rawDescGZIP(), []int{8}
+	return file_card_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *DeleteCardRequest) GetId() int32 {
@@ -792,24 +673,15 @@ const file_card_proto_rawDesc = "" +
 	"\n" +
 	"\n" +
 	"card.proto\x12\x04card\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\n" +
-	"user.proto\x1a\ttag.proto\".\n" +
-	"\bCategory\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\x05R\x02id\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\"~\n" +
-	"\vSubCategory\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\x05R\x02id\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1f\n" +
-	"\vcategory_id\x18\x03 \x01(\x05R\n" +
-	"categoryId\x12*\n" +
-	"\bcategory\x18\x04 \x01(\v2\x0e.card.CategoryR\bcategory\"\xbe\x04\n" +
+	"user.proto\x1a\ttag.proto\x1a\x0ecategory.proto\"\xc6\x04\n" +
 	"\x04Card\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x05R\x02id\x12\x1f\n" +
 	"\vcategory_id\x18\x02 \x01(\x05R\n" +
 	"categoryId\x12&\n" +
 	"\x0fsub_category_id\x18\x03 \x01(\x05R\rsubCategoryId\x12\x1b\n" +
-	"\tauthor_id\x18\x04 \x01(\x05R\bauthorId\x12*\n" +
-	"\bcategory\x18\x05 \x01(\v2\x0e.card.CategoryR\bcategory\x124\n" +
-	"\fsub_category\x18\x06 \x01(\v2\x11.card.SubCategoryR\vsubCategory\x12\"\n" +
+	"\tauthor_id\x18\x04 \x01(\x05R\bauthorId\x12.\n" +
+	"\bcategory\x18\x05 \x01(\v2\x12.category.CategoryR\bcategory\x128\n" +
+	"\fsub_category\x18\x06 \x01(\v2\x15.category.SubCategoryR\vsubCategory\x12\"\n" +
 	"\x06author\x18\a \x01(\v2\n" +
 	".user.UserR\x06author\x12\x12\n" +
 	"\x04name\x18\b \x01(\tR\x04name\x12\x1a\n" +
@@ -908,47 +780,46 @@ func file_card_proto_rawDescGZIP() []byte {
 	return file_card_proto_rawDescData
 }
 
-var file_card_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
+var file_card_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
 var file_card_proto_goTypes = []any{
-	(*Category)(nil),              // 0: card.Category
-	(*SubCategory)(nil),           // 1: card.SubCategory
-	(*Card)(nil),                  // 2: card.Card
-	(*CreateCardRequest)(nil),     // 3: card.CreateCardRequest
-	(*GetCardRequest)(nil),        // 4: card.GetCardRequest
-	(*GetCardsRequest)(nil),       // 5: card.GetCardsRequest
-	(*GetCardsResponse)(nil),      // 6: card.GetCardsResponse
-	(*UpdateCardRequest)(nil),     // 7: card.UpdateCardRequest
-	(*DeleteCardRequest)(nil),     // 8: card.DeleteCardRequest
-	(*userv1.User)(nil),           // 9: user.User
-	(*tagv1.Tag)(nil),             // 10: tag.Tag
-	(*timestamppb.Timestamp)(nil), // 11: google.protobuf.Timestamp
-	(*emptypb.Empty)(nil),         // 12: google.protobuf.Empty
+	(*Card)(nil),                   // 0: card.Card
+	(*CreateCardRequest)(nil),      // 1: card.CreateCardRequest
+	(*GetCardRequest)(nil),         // 2: card.GetCardRequest
+	(*GetCardsRequest)(nil),        // 3: card.GetCardsRequest
+	(*GetCardsResponse)(nil),       // 4: card.GetCardsResponse
+	(*UpdateCardRequest)(nil),      // 5: card.UpdateCardRequest
+	(*DeleteCardRequest)(nil),      // 6: card.DeleteCardRequest
+	(*categoryv1.Category)(nil),    // 7: category.Category
+	(*categoryv1.SubCategory)(nil), // 8: category.SubCategory
+	(*userv1.User)(nil),            // 9: user.User
+	(*tagv1.Tag)(nil),              // 10: tag.Tag
+	(*timestamppb.Timestamp)(nil),  // 11: google.protobuf.Timestamp
+	(*emptypb.Empty)(nil),          // 12: google.protobuf.Empty
 }
 var file_card_proto_depIdxs = []int32{
-	0,  // 0: card.SubCategory.category:type_name -> card.Category
-	0,  // 1: card.Card.category:type_name -> card.Category
-	1,  // 2: card.Card.sub_category:type_name -> card.SubCategory
-	9,  // 3: card.Card.author:type_name -> user.User
-	10, // 4: card.Card.tags:type_name -> tag.Tag
-	2,  // 5: card.Card.related:type_name -> card.Card
-	11, // 6: card.Card.created_at:type_name -> google.protobuf.Timestamp
-	11, // 7: card.Card.updated_at:type_name -> google.protobuf.Timestamp
-	2,  // 8: card.GetCardsResponse.cards:type_name -> card.Card
-	3,  // 9: card.CardService.CreateCard:input_type -> card.CreateCardRequest
-	4,  // 10: card.CardService.GetCard:input_type -> card.GetCardRequest
-	5,  // 11: card.CardService.GetCards:input_type -> card.GetCardsRequest
-	7,  // 12: card.CardService.UpdateCard:input_type -> card.UpdateCardRequest
-	8,  // 13: card.CardService.DeleteCard:input_type -> card.DeleteCardRequest
-	2,  // 14: card.CardService.CreateCard:output_type -> card.Card
-	2,  // 15: card.CardService.GetCard:output_type -> card.Card
-	6,  // 16: card.CardService.GetCards:output_type -> card.GetCardsResponse
-	2,  // 17: card.CardService.UpdateCard:output_type -> card.Card
-	12, // 18: card.CardService.DeleteCard:output_type -> google.protobuf.Empty
-	14, // [14:19] is the sub-list for method output_type
-	9,  // [9:14] is the sub-list for method input_type
-	9,  // [9:9] is the sub-list for extension type_name
-	9,  // [9:9] is the sub-list for extension extendee
-	0,  // [0:9] is the sub-list for field type_name
+	7,  // 0: card.Card.category:type_name -> category.Category
+	8,  // 1: card.Card.sub_category:type_name -> category.SubCategory
+	9,  // 2: card.Card.author:type_name -> user.User
+	10, // 3: card.Card.tags:type_name -> tag.Tag
+	0,  // 4: card.Card.related:type_name -> card.Card
+	11, // 5: card.Card.created_at:type_name -> google.protobuf.Timestamp
+	11, // 6: card.Card.updated_at:type_name -> google.protobuf.Timestamp
+	0,  // 7: card.GetCardsResponse.cards:type_name -> card.Card
+	1,  // 8: card.CardService.CreateCard:input_type -> card.CreateCardRequest
+	2,  // 9: card.CardService.GetCard:input_type -> card.GetCardRequest
+	3,  // 10: card.CardService.GetCards:input_type -> card.GetCardsRequest
+	5,  // 11: card.CardService.UpdateCard:input_type -> card.UpdateCardRequest
+	6,  // 12: card.CardService.DeleteCard:input_type -> card.DeleteCardRequest
+	0,  // 13: card.CardService.CreateCard:output_type -> card.Card
+	0,  // 14: card.CardService.GetCard:output_type -> card.Card
+	4,  // 15: card.CardService.GetCards:output_type -> card.GetCardsResponse
+	0,  // 16: card.CardService.UpdateCard:output_type -> card.Card
+	12, // 17: card.CardService.DeleteCard:output_type -> google.protobuf.Empty
+	13, // [13:18] is the sub-list for method output_type
+	8,  // [8:13] is the sub-list for method input_type
+	8,  // [8:8] is the sub-list for extension type_name
+	8,  // [8:8] is the sub-list for extension extendee
+	0,  // [0:8] is the sub-list for field type_name
 }
 
 func init() { file_card_proto_init() }
@@ -956,15 +827,15 @@ func file_card_proto_init() {
 	if File_card_proto != nil {
 		return
 	}
+	file_card_proto_msgTypes[3].OneofWrappers = []any{}
 	file_card_proto_msgTypes[5].OneofWrappers = []any{}
-	file_card_proto_msgTypes[7].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_card_proto_rawDesc), len(file_card_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   9,
+			NumMessages:   7,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

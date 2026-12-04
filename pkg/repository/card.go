@@ -318,22 +318,3 @@ func cardToProto(m *model.Card) *cardv1.Card {
 	}
 	return out
 }
-
-func categoryToProto(m *model.Category) *cardv1.Category {
-	if m == nil {
-		return nil
-	}
-	return &cardv1.Category{Id: int32(m.Id), Name: m.Name}
-}
-
-func subCategoryToProto(m *model.SubCategory) *cardv1.SubCategory {
-	if m == nil {
-		return nil
-	}
-	return &cardv1.SubCategory{
-		Id:         int32(m.Id),
-		Name:       m.Name,
-		CategoryId: int32(m.CategoryId),
-		Category:   categoryToProto(m.Category),
-	}
-}

@@ -8,6 +8,7 @@ import "google/protobuf/timestamp.proto";
 import "google/protobuf/empty.proto";
 import "user.proto";
 import "tag.proto";
+import "category.proto";
 
 service CardService {
   rpc CreateCard(CreateCardRequest) returns (Card);
@@ -15,21 +16,6 @@ service CardService {
   rpc GetCards(GetCardsRequest) returns (GetCardsResponse);
   rpc UpdateCard(UpdateCardRequest) returns (Card);
   rpc DeleteCard(DeleteCardRequest) returns (google.protobuf.Empty);
-}
-
-// ---------- Сущности ----------
-
-message Category {
-  int32 id = 1;
-  string name = 2;
-}
-
-message SubCategory {
-  int32 id = 1;
-  string name = 2;
-
-  int32 category_id = 3;
-  Category category = 4; // при preload
 }
 
 // ---------- Card ----------
@@ -43,8 +29,8 @@ message Card {
   int32 author_id = 4;
 
   // Вложенные объекты (при preload)
-  Category category = 5;
-  SubCategory sub_category = 6;
+  category.Category category = 5;
+  category.SubCategory sub_category = 6;
   user.User author = 7;
 
   // Контент

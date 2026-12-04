@@ -1,0 +1,79 @@
+syntax = "proto3";
+
+package category;
+
+option go_package = "/categoryv1;categoryv1";
+
+import "google/protobuf/empty.proto";
+
+service CategoryService {
+  // Category
+  rpc CreateCategory(CreateCategoryRequest) returns (Category);
+  rpc GetCategories(GetCategoriesRequest) returns (GetCategoriesResponse);
+  rpc DeleteCategory(DeleteCategoryRequest) returns (google.protobuf.Empty);
+
+  // SubCategory
+  rpc CreateSubCategory(CreateSubCategoryRequest) returns (SubCategory);
+  rpc GetSubCategories(GetSubCategoriesRequest) returns (GetSubCategoriesResponse);
+  rpc DeleteSubCategory(DeleteSubCategoryRequest) returns (google.protobuf.Empty);
+}
+
+// ---------- Сущности ----------
+
+message Category {
+  int32 id = 1;
+  string name = 2;
+}
+
+message SubCategory {
+  int32 id = 1;
+  string name = 2;
+
+  int32 category_id = 3;
+  Category category = 4; // при preload
+}
+
+// ---------- Category: requests ----------
+
+message CreateCategoryRequest {
+  string name = 1;
+}
+
+message GetCategoriesRequest {
+  int32 offset = 1;
+  int32 limit = 2;
+  optional string search = 3;
+}
+
+message GetCategoriesResponse {
+  repeated Category categories = 1;
+  int32 total = 2;
+}
+
+message DeleteCategoryRequest {
+  int32 id = 1;
+}
+
+// ---------- SubCategory: requests ----------
+
+message CreateSubCategoryRequest {
+  int32 category_id = 1; // обязателен
+  string name = 2;
+}
+
+message GetSubCategoriesRequest {
+  int32 offset = 1;
+  int32 limit = 2;
+
+  optional int32 category_id = 3; // фильтр по родителю
+  optional string search = 4;
+}
+
+message GetSubCategoriesResponse {
+  repeated SubCategory sub_categories = 1;
+  int32 total = 2;
+}
+
+message DeleteSubCategoryRequest {
+  int32 id = 1;
+}

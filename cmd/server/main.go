@@ -7,6 +7,7 @@ import (
 	"google.golang.org/grpc"
 
 	"dragonfieldserver/pkg/api/cardv1"
+	"dragonfieldserver/pkg/api/categoryv1"
 	"dragonfieldserver/pkg/api/tagv1"
 	"dragonfieldserver/pkg/api/userv1"
 	"dragonfieldserver/pkg/auth"
@@ -25,10 +26,12 @@ func main() {
 	cardRepo := repository.NewCardRepository(db)
 	tagRepo := repository.NewTagRepository(db)
 	userRepo := repository.NewUserRepository(db)
+	categoryRepo := repository.NewCategoryRepository(db)
 	refreshRepo := repository.NewRefreshTokenRepository(db)
 
 	// 3. gRPC-серверы (по одному на сервис)
 	cardSrv := service.NewCardServer(cardRepo)
+	categorySrv := service.NewCategoryServer(categoryRepo)
 	tagSrv := service.NewTagServer(tagRepo)
 	userSrv := service.NewUserServer(userRepo, refreshRepo)
 
@@ -41,6 +44,7 @@ func main() {
 	cardv1.RegisterCardServiceServer(s, cardSrv)
 	tagv1.RegisterTagServiceServer(s, tagSrv)
 	userv1.RegisterUserServiceServer(s, userSrv)
+	categoryv1.RegisterCategoryServiceServer(s, categorySrv)
 
 	// 6. Запуск
 	l, err := net.Listen("tcp", ":8080")
