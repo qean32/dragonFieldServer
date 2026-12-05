@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package card;
 
-option go_package = "/cardv1;cardv1";
+option go_package = "/card;card";
 
 import "google/protobuf/timestamp.proto";
 import "google/protobuf/empty.proto";
@@ -78,7 +78,7 @@ message GetCardRequest {
 
 message GetCardsRequest {
   int32 skip = 1;
-  int32 get = 2;
+  int32 take = 2;
 
   optional int32 category_id = 3;
   optional int32 sub_category_id = 4;

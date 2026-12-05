@@ -3,10 +3,10 @@ package main
 import (
 	"context"
 	"dragonfieldserver/cmd/interceptor"
-	"dragonfieldserver/pkg/api/cardv1"
-	"dragonfieldserver/pkg/api/categoryv1"
-	"dragonfieldserver/pkg/api/tagv1"
-	"dragonfieldserver/pkg/api/userv1"
+	"dragonfieldserver/pkg/api/card"
+	"dragonfieldserver/pkg/api/category"
+	"dragonfieldserver/pkg/api/tag"
+	"dragonfieldserver/pkg/api/user"
 	"dragonfieldserver/pkg/auth"
 	"dragonfieldserver/pkg/repository"
 	"dragonfieldserver/pkg/service"
@@ -52,10 +52,10 @@ func New(addr string, log *slog.Logger) *Server {
 	tagSrv := service.NewTagServer(tagRepo)
 	userSrv := service.NewUserServer(userRepo, refreshRepo)
 
-	cardv1.RegisterCardServiceServer(s, cardSrv)
-	tagv1.RegisterTagServiceServer(s, tagSrv)
-	userv1.RegisterUserServiceServer(s, userSrv)
-	categoryv1.RegisterCategoryServiceServer(s, categorySrv)
+	card.RegisterCardServiceServer(s, cardSrv)
+	tag.RegisterTagServiceServer(s, tagSrv)
+	user.RegisterUserServiceServer(s, userSrv)
+	category.RegisterCategoryServiceServer(s, categorySrv)
 
 	return &Server{grpc: s, addr: addr, log: log}
 }

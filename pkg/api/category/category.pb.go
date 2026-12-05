@@ -4,7 +4,7 @@
 // 	protoc        v7.36.2
 // source: category.proto
 
-package categoryv1
+package category
 
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
@@ -188,8 +188,8 @@ func (x *CreateCategoryRequest) GetName() string {
 
 type GetCategoriesRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Offset        int32                  `protobuf:"varint,1,opt,name=offset,proto3" json:"offset,omitempty"`
-	Limit         int32                  `protobuf:"varint,2,opt,name=limit,proto3" json:"limit,omitempty"`
+	Skip          int32                  `protobuf:"varint,1,opt,name=skip,proto3" json:"skip,omitempty"`
+	Take          int32                  `protobuf:"varint,2,opt,name=take,proto3" json:"take,omitempty"`
 	Search        *string                `protobuf:"bytes,3,opt,name=search,proto3,oneof" json:"search,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -225,16 +225,16 @@ func (*GetCategoriesRequest) Descriptor() ([]byte, []int) {
 	return file_category_proto_rawDescGZIP(), []int{3}
 }
 
-func (x *GetCategoriesRequest) GetOffset() int32 {
+func (x *GetCategoriesRequest) GetSkip() int32 {
 	if x != nil {
-		return x.Offset
+		return x.Skip
 	}
 	return 0
 }
 
-func (x *GetCategoriesRequest) GetLimit() int32 {
+func (x *GetCategoriesRequest) GetTake() int32 {
 	if x != nil {
-		return x.Limit
+		return x.Take
 	}
 	return 0
 }
@@ -396,8 +396,8 @@ func (x *CreateSubCategoryRequest) GetName() string {
 
 type GetSubCategoriesRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Offset        int32                  `protobuf:"varint,1,opt,name=offset,proto3" json:"offset,omitempty"`
-	Limit         int32                  `protobuf:"varint,2,opt,name=limit,proto3" json:"limit,omitempty"`
+	Skip          int32                  `protobuf:"varint,1,opt,name=skip,proto3" json:"skip,omitempty"`
+	Take          int32                  `protobuf:"varint,2,opt,name=take,proto3" json:"take,omitempty"`
 	CategoryId    *int32                 `protobuf:"varint,3,opt,name=category_id,json=categoryId,proto3,oneof" json:"category_id,omitempty"` // фильтр по родителю
 	Search        *string                `protobuf:"bytes,4,opt,name=search,proto3,oneof" json:"search,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -434,16 +434,16 @@ func (*GetSubCategoriesRequest) Descriptor() ([]byte, []int) {
 	return file_category_proto_rawDescGZIP(), []int{7}
 }
 
-func (x *GetSubCategoriesRequest) GetOffset() int32 {
+func (x *GetSubCategoriesRequest) GetSkip() int32 {
 	if x != nil {
-		return x.Offset
+		return x.Skip
 	}
 	return 0
 }
 
-func (x *GetSubCategoriesRequest) GetLimit() int32 {
+func (x *GetSubCategoriesRequest) GetTake() int32 {
 	if x != nil {
-		return x.Limit
+		return x.Take
 	}
 	return 0
 }
@@ -573,10 +573,10 @@ const file_category_proto_rawDesc = "" +
 	"categoryId\x12.\n" +
 	"\bcategory\x18\x04 \x01(\v2\x12.category.CategoryR\bcategory\"+\n" +
 	"\x15CreateCategoryRequest\x12\x12\n" +
-	"\x04name\x18\x01 \x01(\tR\x04name\"l\n" +
-	"\x14GetCategoriesRequest\x12\x16\n" +
-	"\x06offset\x18\x01 \x01(\x05R\x06offset\x12\x14\n" +
-	"\x05limit\x18\x02 \x01(\x05R\x05limit\x12\x1b\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\"f\n" +
+	"\x14GetCategoriesRequest\x12\x12\n" +
+	"\x04skip\x18\x01 \x01(\x05R\x04skip\x12\x12\n" +
+	"\x04take\x18\x02 \x01(\x05R\x04take\x12\x1b\n" +
 	"\x06search\x18\x03 \x01(\tH\x00R\x06search\x88\x01\x01B\t\n" +
 	"\a_search\"a\n" +
 	"\x15GetCategoriesResponse\x122\n" +
@@ -589,10 +589,10 @@ const file_category_proto_rawDesc = "" +
 	"\x18CreateSubCategoryRequest\x12\x1f\n" +
 	"\vcategory_id\x18\x01 \x01(\x05R\n" +
 	"categoryId\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\"\xa5\x01\n" +
-	"\x17GetSubCategoriesRequest\x12\x16\n" +
-	"\x06offset\x18\x01 \x01(\x05R\x06offset\x12\x14\n" +
-	"\x05limit\x18\x02 \x01(\x05R\x05limit\x12$\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\"\x9f\x01\n" +
+	"\x17GetSubCategoriesRequest\x12\x12\n" +
+	"\x04skip\x18\x01 \x01(\x05R\x04skip\x12\x12\n" +
+	"\x04take\x18\x02 \x01(\x05R\x04take\x12$\n" +
 	"\vcategory_id\x18\x03 \x01(\x05H\x00R\n" +
 	"categoryId\x88\x01\x01\x12\x1b\n" +
 	"\x06search\x18\x04 \x01(\tH\x01R\x06search\x88\x01\x01B\x0e\n" +
@@ -609,7 +609,7 @@ const file_category_proto_rawDesc = "" +
 	"\x0eDeleteCategory\x12\x1f.category.DeleteCategoryRequest\x1a\x16.google.protobuf.Empty\x12N\n" +
 	"\x11CreateSubCategory\x12\".category.CreateSubCategoryRequest\x1a\x15.category.SubCategory\x12Y\n" +
 	"\x10GetSubCategories\x12!.category.GetSubCategoriesRequest\x1a\".category.GetSubCategoriesResponse\x12O\n" +
-	"\x11DeleteSubCategory\x12\".category.DeleteSubCategoryRequest\x1a\x16.google.protobuf.EmptyB\x18Z\x16/categoryv1;categoryv1b\x06proto3"
+	"\x11DeleteSubCategory\x12\".category.DeleteSubCategoryRequest\x1a\x16.google.protobuf.EmptyB\x14Z\x12/category;categoryb\x06proto3"
 
 var (
 	file_category_proto_rawDescOnce sync.Once

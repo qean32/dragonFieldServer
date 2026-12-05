@@ -4,7 +4,7 @@
 // 	protoc        v7.36.2
 // source: tag.proto
 
-package tagv1
+package tag
 
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
@@ -120,8 +120,8 @@ func (x *CreateTagRequest) GetName() string {
 
 type GetTagsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Offset        int32                  `protobuf:"varint,1,opt,name=offset,proto3" json:"offset,omitempty"`
-	Limit         int32                  `protobuf:"varint,2,opt,name=limit,proto3" json:"limit,omitempty"`
+	Skip          int32                  `protobuf:"varint,1,opt,name=skip,proto3" json:"skip,omitempty"`
+	Take          int32                  `protobuf:"varint,2,opt,name=take,proto3" json:"take,omitempty"`
 	Search        *string                `protobuf:"bytes,3,opt,name=search,proto3,oneof" json:"search,omitempty"` // фильтр по name (ILIKE)
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -157,16 +157,16 @@ func (*GetTagsRequest) Descriptor() ([]byte, []int) {
 	return file_tag_proto_rawDescGZIP(), []int{2}
 }
 
-func (x *GetTagsRequest) GetOffset() int32 {
+func (x *GetTagsRequest) GetSkip() int32 {
 	if x != nil {
-		return x.Offset
+		return x.Skip
 	}
 	return 0
 }
 
-func (x *GetTagsRequest) GetLimit() int32 {
+func (x *GetTagsRequest) GetTake() int32 {
 	if x != nil {
-		return x.Limit
+		return x.Take
 	}
 	return 0
 }
@@ -283,10 +283,10 @@ const file_tag_proto_rawDesc = "" +
 	"\x02id\x18\x01 \x01(\x05R\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\"&\n" +
 	"\x10CreateTagRequest\x12\x12\n" +
-	"\x04name\x18\x01 \x01(\tR\x04name\"f\n" +
-	"\x0eGetTagsRequest\x12\x16\n" +
-	"\x06offset\x18\x01 \x01(\x05R\x06offset\x12\x14\n" +
-	"\x05limit\x18\x02 \x01(\x05R\x05limit\x12\x1b\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\"`\n" +
+	"\x0eGetTagsRequest\x12\x12\n" +
+	"\x04skip\x18\x01 \x01(\x05R\x04skip\x12\x12\n" +
+	"\x04take\x18\x02 \x01(\x05R\x04take\x12\x1b\n" +
 	"\x06search\x18\x03 \x01(\tH\x00R\x06search\x88\x01\x01B\t\n" +
 	"\a_search\"E\n" +
 	"\x0fGetTagsResponse\x12\x1c\n" +
@@ -298,7 +298,8 @@ const file_tag_proto_rawDesc = "" +
 	"TagService\x12,\n" +
 	"\tCreateTag\x12\x15.tag.CreateTagRequest\x1a\b.tag.Tag\x124\n" +
 	"\aGetTags\x12\x13.tag.GetTagsRequest\x1a\x14.tag.GetTagsResponse\x12:\n" +
-	"\tDeleteTag\x12\x15.tag.DeleteTagRequest\x1a\x16.google.protobuf.EmptyB\x0eZ\f/tagv1;tagv1b\x06proto3"
+	"\tDeleteTag\x12\x15.tag.DeleteTagRequest\x1a\x16.google.protobuf.EmptyB\n" +
+	"Z\b/tag;tagb\x06proto3"
 
 var (
 	file_tag_proto_rawDescOnce sync.Once

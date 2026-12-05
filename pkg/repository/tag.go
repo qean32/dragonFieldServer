@@ -8,14 +8,14 @@ import (
 	"google.golang.org/protobuf/types/known/emptypb"
 	"gorm.io/gorm"
 
-	tagv1 "dragonfieldserver/pkg/api/tagv1"
+	tag "dragonfieldserver/pkg/api/tag"
 	"dragonfieldserver/pkg/model"
 )
 
 type TagRepository interface {
-	CreateTag(context.Context, *tagv1.CreateTagRequest) (*tagv1.Tag, error)
-	GetTags(context.Context, *tagv1.GetTagsRequest) (*tagv1.GetTagsResponse, error)
-	DeleteTag(context.Context, *tagv1.DeleteTagRequest) (*emptypb.Empty, error)
+	CreateTag(context.Context, *tag.CreateTagRequest) (*tag.Tag, error)
+	GetTags(context.Context, *tag.GetTagsRequest) (*tag.GetTagsResponse, error)
+	DeleteTag(context.Context, *tag.DeleteTagRequest) (*emptypb.Empty, error)
 }
 
 var ErrTagNotFound = errors.New("tag not found")
@@ -32,7 +32,7 @@ var _ TagRepository = (*tagRepository)(nil)
 
 // ---------- CreateTag ----------
 
-func (r *tagRepository) CreateTag(ctx context.Context, req *tagv1.CreateTagRequest) (*tagv1.Tag, error) {
+func (r *tagRepository) CreateTag(ctx context.Context, req *tag.CreateTagRequest) (*tag.Tag, error) {
 	if req == nil {
 		return nil, errors.New("request is nil")
 	}
@@ -54,18 +54,18 @@ func (r *tagRepository) CreateTag(ctx context.Context, req *tagv1.CreateTagReque
 
 // ---------- GetTags ----------
 
-func (r *tagRepository) GetTags(ctx context.Context, req *tagv1.GetTagsRequest) (*tagv1.GetTagsResponse, error) {
+func (r *tagRepository) GetTags(ctx context.Context, req *tag.GetTagsRequest) (*tag.GetTagsResponse, error) {
 	if req == nil {
 		return nil, errors.New("request is nil")
 	}
 
-	offset := int(req.GetOffset())
-	if offset < 0 {
-		offset = 0
+	skip := int(req.GetSkip())
+	if skip < 0 {
+		skip = 0
 	}
-	limit := int(req.GetLimit())
-	if limit <= 0 || limit > 100 {
-		limit = 20
+	take := int(req.GetTake())
+	if take <= 0 || take > 100 {
+		take = 20
 	}
 
 	q := r.db.WithContext(ctx).Model(&model.Tag{})
@@ -80,18 +80,18 @@ func (r *tagRepository) GetTags(ctx context.Context, req *tagv1.GetTagsRequest) 
 
 	var rows []model.Tag
 	if err := q.Order("id ASC").
-		Offset(offset).
-		Limit(limit).
+		Offset(skip).
+		Limit(take).
 		Find(&rows).Error; err != nil {
 		return nil, fmt.Errorf("list tags: %w", err)
 	}
 
-	out := make([]*tagv1.Tag, 0, len(rows))
+	out := make([]*tag.Tag, 0, len(rows))
 	for i := range rows {
 		out = append(out, tagToProto(&rows[i]))
 	}
 
-	return &tagv1.GetTagsResponse{
+	return &tag.GetTagsResponse{
 		Tags:  out,
 		Total: int32(total),
 	}, nil
@@ -99,7 +99,7 @@ func (r *tagRepository) GetTags(ctx context.Context, req *tagv1.GetTagsRequest) 
 
 // ---------- DeleteTag ----------
 
-func (r *tagRepository) DeleteTag(ctx context.Context, req *tagv1.DeleteTagRequest) (*emptypb.Empty, error) {
+func (r *tagRepository) DeleteTag(ctx context.Context, req *tag.DeleteTagRequest) (*emptypb.Empty, error) {
 	if req == nil {
 		return nil, errors.New("request is nil")
 	}
@@ -120,9 +120,9 @@ func (r *tagRepository) DeleteTag(ctx context.Context, req *tagv1.DeleteTagReque
 	return &emptypb.Empty{}, nil
 }
 
-func tagToProto(m *model.Tag) *tagv1.Tag {
+func tagToProto(m *model.Tag) *tag.Tag {
 	if m == nil {
 		return nil
 	}
-	return &tagv1.Tag{Id: int32(m.Id), Name: m.Name}
+	return &tag.Tag{Id: int32(m.Id), Name: m.Name}
 }

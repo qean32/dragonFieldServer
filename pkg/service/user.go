@@ -12,14 +12,14 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/emptypb"
 
-	userv1 "dragonfieldserver/pkg/api/userv1"
+	user "dragonfieldserver/pkg/api/user"
 	"dragonfieldserver/pkg/auth"
 	"dragonfieldserver/pkg/model"
 	"dragonfieldserver/pkg/repository"
 )
 
 type UserServer struct {
-	userv1.UnimplementedUserServiceServer
+	user.UnimplementedUserServiceServer
 	repo        repository.UserRepository
 	refreshRepo repository.RefreshTokenRepository
 }
@@ -36,7 +36,7 @@ func NewUserServer(
 
 // ---------- Registration ----------
 
-func (s *UserServer) Registration(ctx context.Context, req *userv1.RegistrationRequest) (*userv1.AuthResponse, error) {
+func (s *UserServer) Registration(ctx context.Context, req *user.RegistrationRequest) (*user.AuthResponse, error) {
 	if err := validateRegistration(req); err != nil {
 		return nil, err
 	}
@@ -63,7 +63,7 @@ func (s *UserServer) Registration(ctx context.Context, req *userv1.RegistrationR
 		return nil, status.Error(codes.Internal, "generate token")
 	}
 
-	return &userv1.AuthResponse{
+	return &user.AuthResponse{
 		AccessToken: token,
 		User:        userToProto(u),
 	}, nil
@@ -71,7 +71,7 @@ func (s *UserServer) Registration(ctx context.Context, req *userv1.RegistrationR
 
 // ---------- Auth ----------
 
-func (s *UserServer) Auth(ctx context.Context, req *userv1.AuthRequest) (*userv1.AuthResponse, error) {
+func (s *UserServer) Auth(ctx context.Context, req *user.AuthRequest) (*user.AuthResponse, error) {
 	if req.GetEmail() == "" || req.GetPassword() == "" {
 		return nil, status.Error(codes.InvalidArgument, "email and password required")
 	}
@@ -94,14 +94,14 @@ func (s *UserServer) Auth(ctx context.Context, req *userv1.AuthRequest) (*userv1
 
 	_, err = s.refreshRepo.Create(ctx, u.Id, auth.HashToken(rawRefresh), family, expiresAt)
 
-	return &userv1.AuthResponse{
+	return &user.AuthResponse{
 		AccessToken:  accessToken,
 		RefreshToken: rawRefresh, // сырой — клиенту
 		User:         userToProto(u),
 	}, nil
 }
 
-func (s *UserServer) Refresh(ctx context.Context, req *userv1.RefreshRequest) (*userv1.AuthResponse, error) {
+func (s *UserServer) Refresh(ctx context.Context, req *user.RefreshRequest) (*user.AuthResponse, error) {
 	// refresh-токен приходит в теле, не в metadata (он не access)
 	raw := req.GetRefreshToken()
 	if raw == "" {
@@ -142,7 +142,7 @@ func (s *UserServer) Refresh(ctx context.Context, req *userv1.RefreshRequest) (*
 
 	accessToken, _ := auth.GenerateAccessToken(u.Id)
 
-	return &userv1.AuthResponse{
+	return &user.AuthResponse{
 		AccessToken:  accessToken,
 		RefreshToken: rawNew,
 		User:         userToProto(u),
@@ -151,7 +151,7 @@ func (s *UserServer) Refresh(ctx context.Context, req *userv1.RefreshRequest) (*
 
 // ---------- ResetPassword ----------
 
-func (s *UserServer) ResetPassword(ctx context.Context, req *userv1.ResetPasswordRequest) (*emptypb.Empty, error) {
+func (s *UserServer) ResetPassword(ctx context.Context, req *user.ResetPasswordRequest) (*emptypb.Empty, error) {
 	if req.GetEmail() == "" {
 		return nil, status.Error(codes.InvalidArgument, "email required")
 	}
@@ -169,7 +169,7 @@ func (s *UserServer) ResetPassword(ctx context.Context, req *userv1.ResetPasswor
 
 // ---------- ChangePassword ----------
 
-func (s *UserServer) ChangePassword(ctx context.Context, req *userv1.ChangePasswordRequest) (*emptypb.Empty, error) {
+func (s *UserServer) ChangePassword(ctx context.Context, req *user.ChangePasswordRequest) (*emptypb.Empty, error) {
 	userID, err := userIDFromContext(ctx)
 	if err != nil {
 		return nil, err
@@ -208,7 +208,7 @@ func (s *UserServer) ChangePassword(ctx context.Context, req *userv1.ChangePassw
 
 // ---------- UpdateUser ----------
 
-func (s *UserServer) UpdateUser(ctx context.Context, req *userv1.UpdateUserRequest) (*userv1.User, error) {
+func (s *UserServer) UpdateUser(ctx context.Context, req *user.UpdateUserRequest) (*user.User, error) {
 	userID, err := userIDFromContext(ctx)
 	if err != nil {
 		return nil, err
@@ -246,7 +246,7 @@ func (s *UserServer) UpdateUser(ctx context.Context, req *userv1.UpdateUserReque
 
 // ---------- GetUser (PublicUser) ----------
 
-func (s *UserServer) GetUser(ctx context.Context, req *userv1.GetUserRequest) (*userv1.PublicUser, error) {
+func (s *UserServer) GetUser(ctx context.Context, req *user.GetUserRequest) (*user.PublicUser, error) {
 	if req.GetId() == 0 {
 		return nil, status.Error(codes.InvalidArgument, "id required")
 	}
@@ -262,19 +262,19 @@ func (s *UserServer) GetUser(ctx context.Context, req *userv1.GetUserRequest) (*
 
 // ---------- GetUsers (admin) ----------
 
-func (s *UserServer) GetUsers(ctx context.Context, req *userv1.GetUsersRequest) (*userv1.GetUsersResponse, error) {
+func (s *UserServer) GetUsers(ctx context.Context, req *user.GetUsersRequest) (*user.GetUsersResponse, error) {
 	// TODO: проверка role == admin (в claims / контексте)
 	rows, total, err := s.repo.GetUsers(ctx, req)
 	if err != nil {
 		return nil, status.Error(codes.Internal, "list users")
 	}
 
-	out := make([]*userv1.PublicUser, 0, len(rows))
+	out := make([]*user.PublicUser, 0, len(rows))
 	for i := range rows {
 		out = append(out, userToPublicProto(&rows[i]))
 	}
 
-	return &userv1.GetUsersResponse{
+	return &user.GetUsersResponse{
 		Users: out,
 		Total: int32(total),
 	}, nil
@@ -282,7 +282,7 @@ func (s *UserServer) GetUsers(ctx context.Context, req *userv1.GetUsersRequest) 
 
 // ---------- helpers ----------
 
-func validateRegistration(req *userv1.RegistrationRequest) error {
+func validateRegistration(req *user.RegistrationRequest) error {
 	if strings.TrimSpace(req.GetName()) == "" {
 		return status.Error(codes.InvalidArgument, "name required")
 	}
@@ -313,11 +313,11 @@ func userIDFromContext(ctx context.Context) (int, error) {
 	return id, nil
 }
 
-func userToProto(m *model.User) *userv1.User {
+func userToProto(m *model.User) *user.User {
 	if m == nil {
 		return nil
 	}
-	return &userv1.User{
+	return &user.User{
 		Id:    int32(m.Id),
 		Name:  m.Name,
 		Email: m.Email,
@@ -325,18 +325,18 @@ func userToProto(m *model.User) *userv1.User {
 	}
 }
 
-func userToPublicProto(m *model.User) *userv1.PublicUser {
+func userToPublicProto(m *model.User) *user.PublicUser {
 	if m == nil {
 		return nil
 	}
-	return &userv1.PublicUser{
+	return &user.PublicUser{
 		Id:   int32(m.Id),
 		Name: m.Name,
 		Bio:  m.Bio,
 	}
 }
 
-func (s *UserServer) Logout(ctx context.Context, req *userv1.LogoutRequest) (*emptypb.Empty, error) {
+func (s *UserServer) Logout(ctx context.Context, req *user.LogoutRequest) (*emptypb.Empty, error) {
 	raw := req.GetRefreshToken()
 	if raw == "" {
 		return &emptypb.Empty{}, nil // идемпотентно

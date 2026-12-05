@@ -10,16 +10,16 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 	"gorm.io/gorm"
 
-	"dragonfieldserver/pkg/api/cardv1"
+	"dragonfieldserver/pkg/api/card"
 	"dragonfieldserver/pkg/model"
 )
 
 type CardRepository interface {
-	CreateCard(context.Context, *cardv1.CreateCardRequest) (*cardv1.Card, error)
-	GetCard(context.Context, *cardv1.GetCardRequest) (*cardv1.Card, error)
-	GetCards(context.Context, *cardv1.GetCardsRequest) (*cardv1.GetCardsResponse, error)
-	UpdateCard(context.Context, *cardv1.UpdateCardRequest) (*cardv1.Card, error)
-	DeleteCard(context.Context, *cardv1.DeleteCardRequest) (*emptypb.Empty, error)
+	CreateCard(context.Context, *card.CreateCardRequest) (*card.Card, error)
+	GetCard(context.Context, *card.GetCardRequest) (*card.Card, error)
+	GetCards(context.Context, *card.GetCardsRequest) (*card.GetCardsResponse, error)
+	UpdateCard(context.Context, *card.UpdateCardRequest) (*card.Card, error)
+	DeleteCard(context.Context, *card.DeleteCardRequest) (*emptypb.Empty, error)
 }
 
 var ErrCardNotFound = errors.New("card not found")
@@ -36,7 +36,7 @@ var _ CardRepository = (*cardRepository)(nil)
 
 // ---------- CreateCard ----------
 
-func (r *cardRepository) CreateCard(ctx context.Context, req *cardv1.CreateCardRequest) (*cardv1.Card, error) {
+func (r *cardRepository) CreateCard(ctx context.Context, req *card.CreateCardRequest) (*card.Card, error) {
 	if req == nil {
 		return nil, errors.New("request is nil")
 	}
@@ -81,7 +81,7 @@ func (r *cardRepository) CreateCard(ctx context.Context, req *cardv1.CreateCardR
 
 // ---------- GetCard ----------
 
-func (r *cardRepository) GetCard(ctx context.Context, req *cardv1.GetCardRequest) (*cardv1.Card, error) {
+func (r *cardRepository) GetCard(ctx context.Context, req *card.GetCardRequest) (*card.Card, error) {
 	if req == nil {
 		return nil, errors.New("request is nil")
 	}
@@ -101,7 +101,7 @@ func (r *cardRepository) GetCard(ctx context.Context, req *cardv1.GetCardRequest
 
 // ---------- GetCards ----------
 
-func (r *cardRepository) GetCards(ctx context.Context, req *cardv1.GetCardsRequest) (*cardv1.GetCardsResponse, error) {
+func (r *cardRepository) GetCards(ctx context.Context, req *card.GetCardsRequest) (*card.GetCardsResponse, error) {
 	if req == nil {
 		return nil, errors.New("request is nil")
 	}
@@ -110,9 +110,9 @@ func (r *cardRepository) GetCards(ctx context.Context, req *cardv1.GetCardsReque
 	if skip < 0 {
 		skip = 0
 	}
-	limit := int(req.GetGet())
-	if limit <= 0 || limit > 100 {
-		limit = 20
+	take := int(req.GetTake())
+	if take <= 0 || take > 100 {
+		take = 20
 	}
 
 	q := r.db.WithContext(ctx).Model(&model.Card{})
@@ -148,17 +148,17 @@ func (r *cardRepository) GetCards(ctx context.Context, req *cardv1.GetCardsReque
 	if err := r.preload(q).
 		Order("id DESC").
 		Offset(skip).
-		Limit(limit).
+		Limit(take).
 		Find(&rows).Error; err != nil {
 		return nil, fmt.Errorf("list cards: %w", err)
 	}
 
-	out := make([]*cardv1.Card, 0, len(rows))
+	out := make([]*card.Card, 0, len(rows))
 	for i := range rows {
 		out = append(out, cardToProto(&rows[i]))
 	}
 
-	return &cardv1.GetCardsResponse{
+	return &card.GetCardsResponse{
 		Cards: out,
 		Total: int32(total),
 	}, nil
@@ -166,7 +166,7 @@ func (r *cardRepository) GetCards(ctx context.Context, req *cardv1.GetCardsReque
 
 // ---------- UpdateCard ----------
 
-func (r *cardRepository) UpdateCard(ctx context.Context, req *cardv1.UpdateCardRequest) (*cardv1.Card, error) {
+func (r *cardRepository) UpdateCard(ctx context.Context, req *card.UpdateCardRequest) (*card.Card, error) {
 	if req == nil {
 		return nil, errors.New("request is nil")
 	}
@@ -252,7 +252,7 @@ func (r *cardRepository) UpdateCard(ctx context.Context, req *cardv1.UpdateCardR
 
 // ---------- DeleteCard ----------
 
-func (r *cardRepository) DeleteCard(ctx context.Context, req *cardv1.DeleteCardRequest) (*emptypb.Empty, error) {
+func (r *cardRepository) DeleteCard(ctx context.Context, req *card.DeleteCardRequest) (*emptypb.Empty, error) {
 	if req == nil {
 		return nil, errors.New("request is nil")
 	}
@@ -283,7 +283,7 @@ func (r *cardRepository) preload(q *gorm.DB) *gorm.DB {
 	// NB: Related.Related не грузим — иначе взрыв по рекурсии
 }
 
-func (r *cardRepository) reload(ctx context.Context, id int) (*cardv1.Card, error) {
+func (r *cardRepository) reload(ctx context.Context, id int) (*card.Card, error) {
 	var m model.Card
 	if err := r.preload(r.db.WithContext(ctx)).First(&m, id).Error; err != nil {
 		return nil, fmt.Errorf("reload card %d: %w", id, err)
@@ -310,7 +310,7 @@ func mapToStruct(m map[string]any) (*structpb.Struct, error) {
 
 // ---------- converters ----------
 
-func cardToProto(m *model.Card) *cardv1.Card {
+func cardToProto(m *model.Card) *card.Card {
 	if m == nil {
 		return nil
 	}
@@ -323,7 +323,7 @@ func cardToProto(m *model.Card) *cardv1.Card {
 		attrs = nil
 	}
 
-	out := &cardv1.Card{
+	out := &card.Card{
 		Id:            int32(m.Id),
 		CategoryId:    int32(m.CategoryId),
 		SubCategoryId: int32(m.SubCategoryId),

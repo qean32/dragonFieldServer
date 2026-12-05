@@ -8,7 +8,7 @@ import (
 	"google.golang.org/protobuf/types/known/emptypb"
 	"gorm.io/gorm"
 
-	userv1 "dragonfieldserver/pkg/api/userv1"
+	user "dragonfieldserver/pkg/api/user"
 	"dragonfieldserver/pkg/model"
 )
 
@@ -17,7 +17,7 @@ type UserRepository interface {
 	CreateUser(ctx context.Context, name, email, passwordHash string) (*model.User, error)
 	GetUserByID(ctx context.Context, id int) (*model.User, error)
 	GetUserByEmail(ctx context.Context, email string) (*model.User, error)
-	GetUsers(ctx context.Context, req *userv1.GetUsersRequest) ([]model.User, int64, error)
+	GetUsers(ctx context.Context, req *user.GetUsersRequest) ([]model.User, int64, error)
 
 	// Обновление профиля
 	UpdateUserProfile(ctx context.Context, id int, name, email, bio *string) (*model.User, error)
@@ -84,18 +84,18 @@ func (r *userRepository) GetUserByEmail(ctx context.Context, email string) (*mod
 	return &m, nil
 }
 
-func (r *userRepository) GetUsers(ctx context.Context, req *userv1.GetUsersRequest) ([]model.User, int64, error) {
+func (r *userRepository) GetUsers(ctx context.Context, req *user.GetUsersRequest) ([]model.User, int64, error) {
 	if req == nil {
 		return nil, 0, errors.New("request is nil")
 	}
 
-	offset := int(req.GetOffset())
-	if offset < 0 {
-		offset = 0
+	skip := int(req.GetSkip())
+	if skip < 0 {
+		skip = 0
 	}
-	limit := int(req.GetLimit())
-	if limit <= 0 || limit > 100 {
-		limit = 20
+	take := int(req.GetTake())
+	if take <= 0 || take > 100 {
+		take = 20
 	}
 
 	q := r.db.WithContext(ctx).Model(&model.User{})
@@ -111,8 +111,8 @@ func (r *userRepository) GetUsers(ctx context.Context, req *userv1.GetUsersReque
 
 	var rows []model.User
 	if err := q.Order("id DESC").
-		Offset(offset).
-		Limit(limit).
+		Offset(skip).
+		Limit(take).
 		Find(&rows).Error; err != nil {
 		return nil, 0, fmt.Errorf("list users: %w", err)
 	}
@@ -186,11 +186,11 @@ func (r *userRepository) DeleteUser(ctx context.Context, id int) (*emptypb.Empty
 
 // ---------- converters ----------
 
-func userToProto(m *model.User) *userv1.User {
+func userToProto(m *model.User) *user.User {
 	if m == nil {
 		return nil
 	}
-	return &userv1.User{
+	return &user.User{
 		Id:    int32(m.Id),
 		Name:  m.Name,
 		Email: m.Email,
@@ -198,11 +198,11 @@ func userToProto(m *model.User) *userv1.User {
 	}
 }
 
-func userToPublicProto(m *model.User) *userv1.PublicUser {
+func userToPublicProto(m *model.User) *user.PublicUser {
 	if m == nil {
 		return nil
 	}
-	return &userv1.PublicUser{
+	return &user.PublicUser{
 		Id:   int32(m.Id),
 		Name: m.Name,
 		Bio:  m.Bio,

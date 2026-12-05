@@ -4,7 +4,7 @@
 // - protoc             v7.36.2
 // source: category.proto
 
-package categoryv1
+package category
 
 import (
 	context "context"

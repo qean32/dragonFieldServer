@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package user;
 
-option go_package = "/userv1;userv1";
+option go_package = "/user;user";
 
 import "google/protobuf/empty.proto";
 
@@ -78,8 +78,8 @@ message GetUserRequest {
 }
 
 message GetUsersRequest {
-  int32 offset = 1;
-  int32 limit = 2;
+  int32 skip = 1;
+  int32 take = 2;
 
   optional string search = 3; // по name/email (ILIKE), только для админки
 }

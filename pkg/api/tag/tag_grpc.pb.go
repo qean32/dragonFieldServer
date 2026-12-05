@@ -4,7 +4,7 @@
 // - protoc             v7.36.2
 // source: tag.proto
 
-package tagv1
+package tag
 
 import (
 	context "context"

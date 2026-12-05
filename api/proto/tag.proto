@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package tag;
 
-option go_package = "/tagv1;tagv1";
+option go_package = "/tag;tag";
 
 import "google/protobuf/empty.proto";
 
@@ -26,8 +26,8 @@ message CreateTagRequest {
 }
 
 message GetTagsRequest {
-  int32 offset = 1;
-  int32 limit = 2;
+  int32 skip = 1;
+  int32 take = 2;
 
   optional string search = 3; // фильтр по name (ILIKE)
 }

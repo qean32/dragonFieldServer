@@ -4,7 +4,7 @@
 // 	protoc        v7.36.2
 // source: user.proto
 
-package userv1
+package user
 
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
@@ -605,8 +605,8 @@ func (x *GetUserRequest) GetId() int32 {
 
 type GetUsersRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Offset        int32                  `protobuf:"varint,1,opt,name=offset,proto3" json:"offset,omitempty"`
-	Limit         int32                  `protobuf:"varint,2,opt,name=limit,proto3" json:"limit,omitempty"`
+	Skip          int32                  `protobuf:"varint,1,opt,name=skip,proto3" json:"skip,omitempty"`
+	Take          int32                  `protobuf:"varint,2,opt,name=take,proto3" json:"take,omitempty"`
 	Search        *string                `protobuf:"bytes,3,opt,name=search,proto3,oneof" json:"search,omitempty"` // по name/email (ILIKE), только для админки
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -642,16 +642,16 @@ func (*GetUsersRequest) Descriptor() ([]byte, []int) {
 	return file_user_proto_rawDescGZIP(), []int{11}
 }
 
-func (x *GetUsersRequest) GetOffset() int32 {
+func (x *GetUsersRequest) GetSkip() int32 {
 	if x != nil {
-		return x.Offset
+		return x.Skip
 	}
 	return 0
 }
 
-func (x *GetUsersRequest) GetLimit() int32 {
+func (x *GetUsersRequest) GetTake() int32 {
 	if x != nil {
-		return x.Limit
+		return x.Take
 	}
 	return 0
 }
@@ -759,10 +759,10 @@ const file_user_proto_rawDesc = "" +
 	"\x06_emailB\x06\n" +
 	"\x04_bio\" \n" +
 	"\x0eGetUserRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\x05R\x02id\"g\n" +
-	"\x0fGetUsersRequest\x12\x16\n" +
-	"\x06offset\x18\x01 \x01(\x05R\x06offset\x12\x14\n" +
-	"\x05limit\x18\x02 \x01(\x05R\x05limit\x12\x1b\n" +
+	"\x02id\x18\x01 \x01(\x05R\x02id\"a\n" +
+	"\x0fGetUsersRequest\x12\x12\n" +
+	"\x04skip\x18\x01 \x01(\x05R\x04skip\x12\x12\n" +
+	"\x04take\x18\x02 \x01(\x05R\x04take\x12\x1b\n" +
 	"\x06search\x18\x03 \x01(\tH\x00R\x06search\x88\x01\x01B\t\n" +
 	"\a_search\"P\n" +
 	"\x10GetUsersResponse\x12&\n" +
@@ -779,7 +779,8 @@ const file_user_proto_rawDesc = "" +
 	"\bGetUsers\x12\x15.user.GetUsersRequest\x1a\x16.user.GetUsersResponse\x12-\n" +
 	"\x04Auth\x12\x11.user.AuthRequest\x1a\x12.user.AuthResponse\x123\n" +
 	"\aRefresh\x12\x14.user.RefreshRequest\x1a\x12.user.AuthResponse\x125\n" +
-	"\x06Logout\x12\x13.user.LogoutRequest\x1a\x16.google.protobuf.EmptyB\x10Z\x0e/userv1;userv1b\x06proto3"
+	"\x06Logout\x12\x13.user.LogoutRequest\x1a\x16.google.protobuf.EmptyB\fZ\n" +
+	"/user;userb\x06proto3"
 
 var (
 	file_user_proto_rawDescOnce sync.Once

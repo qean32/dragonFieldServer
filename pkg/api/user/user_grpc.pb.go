@@ -4,7 +4,7 @@
 // - protoc             v7.36.2
 // source: user.proto
 
-package userv1
+package user
 
 import (
 	context "context"

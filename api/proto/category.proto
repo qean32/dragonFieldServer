@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package category;
 
-option go_package = "/categoryv1;categoryv1";
+option go_package = "/category;category";
 
 import "google/protobuf/empty.proto";
 
@@ -40,8 +40,8 @@ message CreateCategoryRequest {
 }
 
 message GetCategoriesRequest {
-  int32 offset = 1;
-  int32 limit = 2;
+  int32 skip = 1;
+  int32 take = 2;
   optional string search = 3;
 }
 
@@ -62,8 +62,8 @@ message CreateSubCategoryRequest {
 }
 
 message GetSubCategoriesRequest {
-  int32 offset = 1;
-  int32 limit = 2;
+  int32 skip = 1;
+  int32 take = 2;
 
   optional int32 category_id = 3; // фильтр по родителю
   optional string search = 4;

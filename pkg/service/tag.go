@@ -5,12 +5,12 @@ import (
 
 	"google.golang.org/protobuf/types/known/emptypb"
 
-	tagv1 "dragonfieldserver/pkg/api/tagv1"
+	tag "dragonfieldserver/pkg/api/tag"
 	"dragonfieldserver/pkg/repository"
 )
 
 type TagServer struct {
-	tagv1.UnimplementedTagServiceServer
+	tag.UnimplementedTagServiceServer
 	repo repository.TagRepository
 }
 
@@ -18,14 +18,14 @@ func NewTagServer(repo repository.TagRepository) *TagServer {
 	return &TagServer{repo: repo}
 }
 
-func (s *TagServer) CreateTag(ctx context.Context, req *tagv1.CreateTagRequest) (*tagv1.Tag, error) {
+func (s *TagServer) CreateTag(ctx context.Context, req *tag.CreateTagRequest) (*tag.Tag, error) {
 	return s.repo.CreateTag(ctx, req)
 }
 
-func (s *TagServer) GetTags(ctx context.Context, req *tagv1.GetTagsRequest) (*tagv1.GetTagsResponse, error) {
+func (s *TagServer) GetTags(ctx context.Context, req *tag.GetTagsRequest) (*tag.GetTagsResponse, error) {
 	return s.repo.GetTags(ctx, req)
 }
 
-func (s *TagServer) DeleteTag(ctx context.Context, req *tagv1.DeleteTagRequest) (*emptypb.Empty, error) {
+func (s *TagServer) DeleteTag(ctx context.Context, req *tag.DeleteTagRequest) (*emptypb.Empty, error) {
 	return s.repo.DeleteTag(ctx, req)
 }

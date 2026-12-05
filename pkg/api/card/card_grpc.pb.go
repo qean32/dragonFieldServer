@@ -4,7 +4,7 @@
 // - protoc             v7.36.2
 // source: card.proto
 
-package cardv1
+package card
 
 import (
 	context "context"

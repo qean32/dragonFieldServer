@@ -8,18 +8,18 @@ import (
 	"google.golang.org/protobuf/types/known/emptypb"
 	"gorm.io/gorm"
 
-	categoryv1 "dragonfieldserver/pkg/api/categoryv1"
+	category "dragonfieldserver/pkg/api/category"
 	"dragonfieldserver/pkg/model"
 )
 
 type CategoryRepository interface {
-	CreateCategory(ctx context.Context, req *categoryv1.CreateCategoryRequest) (*categoryv1.Category, error)
-	GetCategories(ctx context.Context, req *categoryv1.GetCategoriesRequest) (*categoryv1.GetCategoriesResponse, error)
-	DeleteCategory(ctx context.Context, req *categoryv1.DeleteCategoryRequest) (*emptypb.Empty, error)
+	CreateCategory(ctx context.Context, req *category.CreateCategoryRequest) (*category.Category, error)
+	GetCategories(ctx context.Context, req *category.GetCategoriesRequest) (*category.GetCategoriesResponse, error)
+	DeleteCategory(ctx context.Context, req *category.DeleteCategoryRequest) (*emptypb.Empty, error)
 
-	CreateSubCategory(ctx context.Context, req *categoryv1.CreateSubCategoryRequest) (*categoryv1.SubCategory, error)
-	GetSubCategories(ctx context.Context, req *categoryv1.GetSubCategoriesRequest) (*categoryv1.GetSubCategoriesResponse, error)
-	DeleteSubCategory(ctx context.Context, req *categoryv1.DeleteSubCategoryRequest) (*emptypb.Empty, error)
+	CreateSubCategory(ctx context.Context, req *category.CreateSubCategoryRequest) (*category.SubCategory, error)
+	GetSubCategories(ctx context.Context, req *category.GetSubCategoriesRequest) (*category.GetSubCategoriesResponse, error)
+	DeleteSubCategory(ctx context.Context, req *category.DeleteSubCategoryRequest) (*emptypb.Empty, error)
 }
 
 var (
@@ -40,7 +40,7 @@ var _ CategoryRepository = (*categoryRepository)(nil)
 
 // ---------- Category: Create ----------
 
-func (r *categoryRepository) CreateCategory(ctx context.Context, req *categoryv1.CreateCategoryRequest) (*categoryv1.Category, error) {
+func (r *categoryRepository) CreateCategory(ctx context.Context, req *category.CreateCategoryRequest) (*category.Category, error) {
 	if req == nil || req.GetName() == "" {
 		return nil, errors.New("name is required")
 	}
@@ -54,14 +54,14 @@ func (r *categoryRepository) CreateCategory(ctx context.Context, req *categoryv1
 
 // ---------- Category: Get ----------
 
-func (r *categoryRepository) GetCategories(ctx context.Context, req *categoryv1.GetCategoriesRequest) (*categoryv1.GetCategoriesResponse, error) {
-	offset := int(req.GetOffset())
-	if offset < 0 {
-		offset = 0
+func (r *categoryRepository) GetCategories(ctx context.Context, req *category.GetCategoriesRequest) (*category.GetCategoriesResponse, error) {
+	skip := int(req.GetSkip())
+	if skip < 0 {
+		skip = 0
 	}
-	limit := int(req.GetLimit())
-	if limit <= 0 || limit > 100 {
-		limit = 20
+	take := int(req.GetTake())
+	if take <= 0 || take > 100 {
+		take = 20
 	}
 
 	q := r.db.WithContext(ctx).Model(&model.Category{})
@@ -75,20 +75,20 @@ func (r *categoryRepository) GetCategories(ctx context.Context, req *categoryv1.
 	}
 
 	var rows []model.Category
-	if err := q.Order("id ASC").Offset(offset).Limit(limit).Find(&rows).Error; err != nil {
+	if err := q.Order("id ASC").Offset(skip).Limit(take).Find(&rows).Error; err != nil {
 		return nil, fmt.Errorf("list categories: %w", err)
 	}
 
-	out := make([]*categoryv1.Category, 0, len(rows))
+	out := make([]*category.Category, 0, len(rows))
 	for i := range rows {
 		out = append(out, categoryToProto(&rows[i]))
 	}
-	return &categoryv1.GetCategoriesResponse{Categories: out, Total: int32(total)}, nil
+	return &category.GetCategoriesResponse{Categories: out, Total: int32(total)}, nil
 }
 
 // ---------- Category: Delete ----------
 
-func (r *categoryRepository) DeleteCategory(ctx context.Context, req *categoryv1.DeleteCategoryRequest) (*emptypb.Empty, error) {
+func (r *categoryRepository) DeleteCategory(ctx context.Context, req *category.DeleteCategoryRequest) (*emptypb.Empty, error) {
 	if req.GetId() == 0 {
 		return nil, errors.New("id is required")
 	}
@@ -116,7 +116,7 @@ func (r *categoryRepository) DeleteCategory(ctx context.Context, req *categoryv1
 
 // ---------- SubCategory: Create ----------
 
-func (r *categoryRepository) CreateSubCategory(ctx context.Context, req *categoryv1.CreateSubCategoryRequest) (*categoryv1.SubCategory, error) {
+func (r *categoryRepository) CreateSubCategory(ctx context.Context, req *category.CreateSubCategoryRequest) (*category.SubCategory, error) {
 	if req.GetName() == "" {
 		return nil, errors.New("name is required")
 	}
@@ -145,14 +145,14 @@ func (r *categoryRepository) CreateSubCategory(ctx context.Context, req *categor
 
 // ---------- SubCategory: Get ----------
 
-func (r *categoryRepository) GetSubCategories(ctx context.Context, req *categoryv1.GetSubCategoriesRequest) (*categoryv1.GetSubCategoriesResponse, error) {
-	offset := int(req.GetOffset())
-	if offset < 0 {
-		offset = 0
+func (r *categoryRepository) GetSubCategories(ctx context.Context, req *category.GetSubCategoriesRequest) (*category.GetSubCategoriesResponse, error) {
+	skip := int(req.GetSkip())
+	if skip < 0 {
+		skip = 0
 	}
-	limit := int(req.GetLimit())
-	if limit <= 0 || limit > 100 {
-		limit = 20
+	take := int(req.GetTake())
+	if take <= 0 || take > 100 {
+		take = 20
 	}
 
 	q := r.db.WithContext(ctx).Model(&model.SubCategory{})
@@ -171,22 +171,22 @@ func (r *categoryRepository) GetSubCategories(ctx context.Context, req *category
 	var rows []model.SubCategory
 	if err := q.Preload("Category").
 		Order("id ASC").
-		Offset(offset).
-		Limit(limit).
+		Offset(skip).
+		Limit(take).
 		Find(&rows).Error; err != nil {
 		return nil, fmt.Errorf("list subcategories: %w", err)
 	}
 
-	out := make([]*categoryv1.SubCategory, 0, len(rows))
+	out := make([]*category.SubCategory, 0, len(rows))
 	for i := range rows {
 		out = append(out, subCategoryToProto(&rows[i]))
 	}
-	return &categoryv1.GetSubCategoriesResponse{SubCategories: out, Total: int32(total)}, nil
+	return &category.GetSubCategoriesResponse{SubCategories: out, Total: int32(total)}, nil
 }
 
 // ---------- SubCategory: Delete ----------
 
-func (r *categoryRepository) DeleteSubCategory(ctx context.Context, req *categoryv1.DeleteSubCategoryRequest) (*emptypb.Empty, error) {
+func (r *categoryRepository) DeleteSubCategory(ctx context.Context, req *category.DeleteSubCategoryRequest) (*emptypb.Empty, error) {
 	if req.GetId() == 0 {
 		return nil, errors.New("id is required")
 	}
@@ -212,18 +212,18 @@ func (r *categoryRepository) DeleteSubCategory(ctx context.Context, req *categor
 	return &emptypb.Empty{}, nil
 }
 
-func categoryToProto(m *model.Category) *categoryv1.Category {
+func categoryToProto(m *model.Category) *category.Category {
 	if m == nil {
 		return nil
 	}
-	return &categoryv1.Category{Id: int32(m.Id), Name: m.Name}
+	return &category.Category{Id: int32(m.Id), Name: m.Name}
 }
 
-func subCategoryToProto(m *model.SubCategory) *categoryv1.SubCategory {
+func subCategoryToProto(m *model.SubCategory) *category.SubCategory {
 	if m == nil {
 		return nil
 	}
-	return &categoryv1.SubCategory{
+	return &category.SubCategory{
 		Id:         int32(m.Id),
 		Name:       m.Name,
 		CategoryId: int32(m.CategoryId),

@@ -8,12 +8,12 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/emptypb"
 
-	categoryv1 "dragonfieldserver/pkg/api/categoryv1"
+	category "dragonfieldserver/pkg/api/category"
 	"dragonfieldserver/pkg/repository"
 )
 
 type CategoryServer struct {
-	categoryv1.UnimplementedCategoryServiceServer
+	category.UnimplementedCategoryServiceServer
 	repo repository.CategoryRepository
 }
 
@@ -21,18 +21,18 @@ func NewCategoryServer(repo repository.CategoryRepository) *CategoryServer {
 	return &CategoryServer{repo: repo}
 }
 
-func (s *CategoryServer) CreateCategory(ctx context.Context, req *categoryv1.CreateCategoryRequest) (*categoryv1.Category, error) {
+func (s *CategoryServer) CreateCategory(ctx context.Context, req *category.CreateCategoryRequest) (*category.Category, error) {
 	if req.GetName() == "" {
 		return nil, status.Error(codes.InvalidArgument, "name is required")
 	}
 	return s.repo.CreateCategory(ctx, req)
 }
 
-func (s *CategoryServer) GetCategories(ctx context.Context, req *categoryv1.GetCategoriesRequest) (*categoryv1.GetCategoriesResponse, error) {
+func (s *CategoryServer) GetCategories(ctx context.Context, req *category.GetCategoriesRequest) (*category.GetCategoriesResponse, error) {
 	return s.repo.GetCategories(ctx, req)
 }
 
-func (s *CategoryServer) DeleteCategory(ctx context.Context, req *categoryv1.DeleteCategoryRequest) (*emptypb.Empty, error) {
+func (s *CategoryServer) DeleteCategory(ctx context.Context, req *category.DeleteCategoryRequest) (*emptypb.Empty, error) {
 	out, err := s.repo.DeleteCategory(ctx, req)
 	if err != nil {
 		return nil, mapCategoryError(err)
@@ -40,7 +40,7 @@ func (s *CategoryServer) DeleteCategory(ctx context.Context, req *categoryv1.Del
 	return out, nil
 }
 
-func (s *CategoryServer) CreateSubCategory(ctx context.Context, req *categoryv1.CreateSubCategoryRequest) (*categoryv1.SubCategory, error) {
+func (s *CategoryServer) CreateSubCategory(ctx context.Context, req *category.CreateSubCategoryRequest) (*category.SubCategory, error) {
 	if req.GetName() == "" || req.GetCategoryId() == 0 {
 		return nil, status.Error(codes.InvalidArgument, "name and category_id are required")
 	}
@@ -51,11 +51,11 @@ func (s *CategoryServer) CreateSubCategory(ctx context.Context, req *categoryv1.
 	return out, nil
 }
 
-func (s *CategoryServer) GetSubCategories(ctx context.Context, req *categoryv1.GetSubCategoriesRequest) (*categoryv1.GetSubCategoriesResponse, error) {
+func (s *CategoryServer) GetSubCategories(ctx context.Context, req *category.GetSubCategoriesRequest) (*category.GetSubCategoriesResponse, error) {
 	return s.repo.GetSubCategories(ctx, req)
 }
 
-func (s *CategoryServer) DeleteSubCategory(ctx context.Context, req *categoryv1.DeleteSubCategoryRequest) (*emptypb.Empty, error) {
+func (s *CategoryServer) DeleteSubCategory(ctx context.Context, req *category.DeleteSubCategoryRequest) (*emptypb.Empty, error) {
 	out, err := s.repo.DeleteSubCategory(ctx, req)
 	if err != nil {
 		return nil, mapCategoryError(err)
