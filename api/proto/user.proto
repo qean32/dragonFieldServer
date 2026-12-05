@@ -4,23 +4,13 @@ package user;
 
 option go_package = "/user;user";
 
-import "google/protobuf/empty.proto";
-
 service UserService {
-  rpc Registration(RegistrationRequest)   returns (AuthResponse);
-  rpc ResetPassword(ResetPasswordRequest) returns (google.protobuf.Empty);
-  rpc ChangePassword(ChangePasswordRequest) returns (google.protobuf.Empty);
   rpc UpdateUser(UpdateUserRequest)       returns (User);
   rpc GetUser(GetUserRequest) returns (PublicUser);
   rpc GetUsers(GetUsersRequest) returns (GetUsersResponse);
-  rpc Auth(AuthRequest) returns (AuthResponse);
-  rpc Refresh(RefreshRequest) returns (AuthResponse);
-  rpc Logout(LogoutRequest) returns (google.protobuf.Empty);
 }
 
 message PublicUser { int32 id = 1; string name = 2; string bio = 3; }
-
-// ---------- Сущность ----------
 
 message User {
   int32 id = 1;
@@ -29,48 +19,10 @@ message User {
   string bio = 4;
 }
 
-// ---------- Auth ----------
-
-message AuthResponse {
-  string access_token = 1;
-  string refresh_token = 2;  // новое поле
-  User user = 3;
-}
-
-message RefreshRequest {
-  string refresh_token = 1;  // в теле, не в metadata
-}
-
-message LogoutRequest {
-  string refresh_token = 1;
-}
-
-message RegistrationRequest {
-  string name = 1;
-  string email = 2;
-  string password = 3; // min 8, см. validate
-}
-
-message AuthRequest {
-  string email = 1;
-  string password = 2;
-}
-
-message ResetPasswordRequest {
-  // два подхода — выбери один
-  string email = 1;          // запрос письма со ссылкой/кодом
-  // string token = 2;       // если сброс по токену
-  // string new_password = 3;
-}
-
-message ChangePasswordRequest {
-  string new_password = 3;
-}
-
 message UpdateUserRequest {
   optional string name = 2;
-  optional string email = 3;
   optional string bio = 4;
+  optional string email = 3;
 }
 
 message GetUserRequest {
@@ -81,7 +33,7 @@ message GetUsersRequest {
   int32 skip = 1;
   int32 take = 2;
 
-  optional string search = 3; // по name/email (ILIKE), только для админки
+  optional string search = 3;
 }
 
 message GetUsersResponse {

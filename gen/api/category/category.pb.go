@@ -79,7 +79,7 @@ type SubCategory struct {
 	Id            int32                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
 	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	CategoryId    int32                  `protobuf:"varint,3,opt,name=category_id,json=categoryId,proto3" json:"category_id,omitempty"`
-	Category      *Category              `protobuf:"bytes,4,opt,name=category,proto3" json:"category,omitempty"` // при preload
+	Category      *Category              `protobuf:"bytes,4,opt,name=category,proto3" json:"category,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -188,9 +188,6 @@ func (x *CreateCategoryRequest) GetName() string {
 
 type GetCategoriesRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Skip          int32                  `protobuf:"varint,1,opt,name=skip,proto3" json:"skip,omitempty"`
-	Take          int32                  `protobuf:"varint,2,opt,name=take,proto3" json:"take,omitempty"`
-	Search        *string                `protobuf:"bytes,3,opt,name=search,proto3,oneof" json:"search,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -225,31 +222,9 @@ func (*GetCategoriesRequest) Descriptor() ([]byte, []int) {
 	return file_category_proto_rawDescGZIP(), []int{3}
 }
 
-func (x *GetCategoriesRequest) GetSkip() int32 {
-	if x != nil {
-		return x.Skip
-	}
-	return 0
-}
-
-func (x *GetCategoriesRequest) GetTake() int32 {
-	if x != nil {
-		return x.Take
-	}
-	return 0
-}
-
-func (x *GetCategoriesRequest) GetSearch() string {
-	if x != nil && x.Search != nil {
-		return *x.Search
-	}
-	return ""
-}
-
 type GetCategoriesResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Categories    []*Category            `protobuf:"bytes,1,rep,name=categories,proto3" json:"categories,omitempty"`
-	Total         int32                  `protobuf:"varint,2,opt,name=total,proto3" json:"total,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -289,13 +264,6 @@ func (x *GetCategoriesResponse) GetCategories() []*Category {
 		return x.Categories
 	}
 	return nil
-}
-
-func (x *GetCategoriesResponse) GetTotal() int32 {
-	if x != nil {
-		return x.Total
-	}
-	return 0
 }
 
 type DeleteCategoryRequest struct {
@@ -344,7 +312,7 @@ func (x *DeleteCategoryRequest) GetId() int32 {
 
 type CreateSubCategoryRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	CategoryId    int32                  `protobuf:"varint,1,opt,name=category_id,json=categoryId,proto3" json:"category_id,omitempty"` // обязателен
+	CategoryId    int32                  `protobuf:"varint,1,opt,name=category_id,json=categoryId,proto3" json:"category_id,omitempty"`
 	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -396,10 +364,7 @@ func (x *CreateSubCategoryRequest) GetName() string {
 
 type GetSubCategoriesRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Skip          int32                  `protobuf:"varint,1,opt,name=skip,proto3" json:"skip,omitempty"`
-	Take          int32                  `protobuf:"varint,2,opt,name=take,proto3" json:"take,omitempty"`
-	CategoryId    *int32                 `protobuf:"varint,3,opt,name=category_id,json=categoryId,proto3,oneof" json:"category_id,omitempty"` // фильтр по родителю
-	Search        *string                `protobuf:"bytes,4,opt,name=search,proto3,oneof" json:"search,omitempty"`
+	CategoryId    *int32                 `protobuf:"varint,3,opt,name=category_id,json=categoryId,proto3,oneof" json:"category_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -434,20 +399,6 @@ func (*GetSubCategoriesRequest) Descriptor() ([]byte, []int) {
 	return file_category_proto_rawDescGZIP(), []int{7}
 }
 
-func (x *GetSubCategoriesRequest) GetSkip() int32 {
-	if x != nil {
-		return x.Skip
-	}
-	return 0
-}
-
-func (x *GetSubCategoriesRequest) GetTake() int32 {
-	if x != nil {
-		return x.Take
-	}
-	return 0
-}
-
 func (x *GetSubCategoriesRequest) GetCategoryId() int32 {
 	if x != nil && x.CategoryId != nil {
 		return *x.CategoryId
@@ -455,17 +406,9 @@ func (x *GetSubCategoriesRequest) GetCategoryId() int32 {
 	return 0
 }
 
-func (x *GetSubCategoriesRequest) GetSearch() string {
-	if x != nil && x.Search != nil {
-		return *x.Search
-	}
-	return ""
-}
-
 type GetSubCategoriesResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	SubCategories []*SubCategory         `protobuf:"bytes,1,rep,name=sub_categories,json=subCategories,proto3" json:"sub_categories,omitempty"`
-	Total         int32                  `protobuf:"varint,2,opt,name=total,proto3" json:"total,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -505,13 +448,6 @@ func (x *GetSubCategoriesResponse) GetSubCategories() []*SubCategory {
 		return x.SubCategories
 	}
 	return nil
-}
-
-func (x *GetSubCategoriesResponse) GetTotal() int32 {
-	if x != nil {
-		return x.Total
-	}
-	return 0
 }
 
 type DeleteSubCategoryRequest struct {
@@ -573,34 +509,24 @@ const file_category_proto_rawDesc = "" +
 	"categoryId\x12.\n" +
 	"\bcategory\x18\x04 \x01(\v2\x12.category.CategoryR\bcategory\"+\n" +
 	"\x15CreateCategoryRequest\x12\x12\n" +
-	"\x04name\x18\x01 \x01(\tR\x04name\"f\n" +
-	"\x14GetCategoriesRequest\x12\x12\n" +
-	"\x04skip\x18\x01 \x01(\x05R\x04skip\x12\x12\n" +
-	"\x04take\x18\x02 \x01(\x05R\x04take\x12\x1b\n" +
-	"\x06search\x18\x03 \x01(\tH\x00R\x06search\x88\x01\x01B\t\n" +
-	"\a_search\"a\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\"\x16\n" +
+	"\x14GetCategoriesRequest\"K\n" +
 	"\x15GetCategoriesResponse\x122\n" +
 	"\n" +
 	"categories\x18\x01 \x03(\v2\x12.category.CategoryR\n" +
-	"categories\x12\x14\n" +
-	"\x05total\x18\x02 \x01(\x05R\x05total\"'\n" +
+	"categories\"'\n" +
 	"\x15DeleteCategoryRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x05R\x02id\"O\n" +
 	"\x18CreateSubCategoryRequest\x12\x1f\n" +
 	"\vcategory_id\x18\x01 \x01(\x05R\n" +
 	"categoryId\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\"\x9f\x01\n" +
-	"\x17GetSubCategoriesRequest\x12\x12\n" +
-	"\x04skip\x18\x01 \x01(\x05R\x04skip\x12\x12\n" +
-	"\x04take\x18\x02 \x01(\x05R\x04take\x12$\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\"O\n" +
+	"\x17GetSubCategoriesRequest\x12$\n" +
 	"\vcategory_id\x18\x03 \x01(\x05H\x00R\n" +
-	"categoryId\x88\x01\x01\x12\x1b\n" +
-	"\x06search\x18\x04 \x01(\tH\x01R\x06search\x88\x01\x01B\x0e\n" +
-	"\f_category_idB\t\n" +
-	"\a_search\"n\n" +
+	"categoryId\x88\x01\x01B\x0e\n" +
+	"\f_category_id\"X\n" +
 	"\x18GetSubCategoriesResponse\x12<\n" +
-	"\x0esub_categories\x18\x01 \x03(\v2\x15.category.SubCategoryR\rsubCategories\x12\x14\n" +
-	"\x05total\x18\x02 \x01(\x05R\x05total\"*\n" +
+	"\x0esub_categories\x18\x01 \x03(\v2\x15.category.SubCategoryR\rsubCategories\"*\n" +
 	"\x18DeleteSubCategoryRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x05R\x02id2\xf1\x03\n" +
 	"\x0fCategoryService\x12E\n" +
@@ -665,7 +591,6 @@ func file_category_proto_init() {
 	if File_category_proto != nil {
 		return
 	}
-	file_category_proto_msgTypes[3].OneofWrappers = []any{}
 	file_category_proto_msgTypes[7].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{

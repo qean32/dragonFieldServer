@@ -12,7 +12,7 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/emptypb"
 
-	user "dragonfieldserver/pkg/api/user"
+	user "dragonfieldserver/gen/api/user"
 	"dragonfieldserver/pkg/auth"
 	"dragonfieldserver/pkg/model"
 	"dragonfieldserver/pkg/repository"

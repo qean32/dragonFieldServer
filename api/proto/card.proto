@@ -6,7 +6,7 @@ option go_package = "/card;card";
 
 import "google/protobuf/timestamp.proto";
 import "google/protobuf/empty.proto";
-import "google/protobuf/struct.proto";   // для attributes
+import "google/protobuf/struct.proto";
 import "user.proto";
 import "tag.proto";
 import "category.proto";
@@ -19,22 +19,17 @@ service CardService {
   rpc DeleteCard(DeleteCardRequest) returns (google.protobuf.Empty);
 }
 
-// ---------- Card ----------
-
 message Card {
   int32 id = 1;
 
-  // FK
   int32 category_id = 2;
   int32 sub_category_id = 3;
   int32 author_id = 4;
 
-  // Вложенные объекты (при preload)
   category.Category category = 5;
   category.SubCategory sub_category = 6;
   user.User author = 7;
 
-  // Контент
   string name = 8;
   string subtitle = 9;
   string description = 10;
@@ -42,22 +37,18 @@ message Card {
   string label = 11;
   repeated string gallery = 12;
 
-  repeated tag.Tag tags = 13;       // полные объекты тегов
-  repeated Card related = 14;       // связанные карточки
+  repeated tag.Tag tags = 13;
+  repeated Card related = 14;
 
   google.protobuf.Timestamp created_at = 15;
   google.protobuf.Timestamp updated_at = 16;
 
-  // Произвольные атрибуты (JSONB в БД)
-  google.protobuf.Struct attributes = 17;   // ← перенесено на свободный номер
+  google.protobuf.Struct attributes = 17;
 }
-
-// ---------- Requests / Responses ----------
 
 message CreateCardRequest {
   int32 category_id = 1;
   int32 sub_category_id = 2;
-  int32 author_id = 3;
 
   string name = 4;
   string subtitle = 5;
@@ -66,10 +57,10 @@ message CreateCardRequest {
   string label = 7;
   repeated string gallery = 8;
 
-  repeated int32 tag_ids = 9;        // если теги — существующие
-  repeated int32 related_ids = 11;   // id связанных карточек
+  repeated int32 tag_ids = 9;     
+  repeated int32 related_ids = 11;
 
-  google.protobuf.Struct attributes = 12;   // ← добавлено
+  google.protobuf.Struct attributes = 12;
 }
 
 message GetCardRequest {
@@ -85,7 +76,7 @@ message GetCardsRequest {
   optional int32 author_id = 5;
   optional string search = 6;
 
-  repeated int32 tag_ids = 7; // фильтр по тегам (логику AND/OR — на сервисе)
+  repeated int32 tag_ids = 7;
 }
 
 message GetCardsResponse {
@@ -98,21 +89,18 @@ message UpdateCardRequest {
 
   optional int32 category_id = 2;
   optional int32 sub_category_id = 3;
-  optional int32 author_id = 4;
 
   optional string name = 5;
   optional string subtitle = 6;
   optional string description = 7;
-  optional string label = 8;
 
-  // семантика: пустой массив = очистить, отсутствие = не менять
+  optional string label = 8;
   repeated string gallery = 9;
 
   repeated int32 tag_ids = 10;
   repeated int32 related_ids = 11;
 
-  // nil = не менять, Struct{} = очистить, иначе — заменить целиком
-  optional google.protobuf.Struct attributes = 12;   // ← добавлено
+  optional google.protobuf.Struct attributes = 12;
 }
 
 message DeleteCardRequest {

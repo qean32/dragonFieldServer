@@ -10,7 +10,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 	"gorm.io/gorm"
 
-	"dragonfieldserver/pkg/api/card"
+	"dragonfieldserver/gen/api/card"
 	"dragonfieldserver/pkg/model"
 )
 
@@ -34,8 +34,6 @@ func NewCardRepository(db *gorm.DB) CardRepository {
 
 var _ CardRepository = (*cardRepository)(nil)
 
-// ---------- CreateCard ----------
-
 func (r *cardRepository) CreateCard(ctx context.Context, req *card.CreateCardRequest) (*card.Card, error) {
 	if req == nil {
 		return nil, errors.New("request is nil")
@@ -58,14 +56,12 @@ func (r *cardRepository) CreateCard(ctx context.Context, req *card.CreateCardReq
 		Attributes:    attrs,
 	}
 
-	// Теги: подтягиваем существующие по id (many2many)
 	if ids := req.GetTagIds(); len(ids) > 0 {
 		if err := r.db.WithContext(ctx).Find(&m.Tags, ids).Error; err != nil {
 			return nil, fmt.Errorf("load tags: %w", err)
 		}
 	}
 
-	// Related: подтягиваем существующие карточки по id
 	if ids := req.GetRelatedIds(); len(ids) > 0 {
 		if err := r.db.WithContext(ctx).Find(&m.Related, ids).Error; err != nil {
 			return nil, fmt.Errorf("load related: %w", err)
@@ -78,8 +74,6 @@ func (r *cardRepository) CreateCard(ctx context.Context, req *card.CreateCardReq
 
 	return r.reload(ctx, m.Id)
 }
-
-// ---------- GetCard ----------
 
 func (r *cardRepository) GetCard(ctx context.Context, req *card.GetCardRequest) (*card.Card, error) {
 	if req == nil {
@@ -98,8 +92,6 @@ func (r *cardRepository) GetCard(ctx context.Context, req *card.GetCardRequest) 
 
 	return cardToProto(&m), nil
 }
-
-// ---------- GetCards ----------
 
 func (r *cardRepository) GetCards(ctx context.Context, req *card.GetCardsRequest) (*card.GetCardsResponse, error) {
 	if req == nil {
@@ -131,7 +123,6 @@ func (r *cardRepository) GetCards(ctx context.Context, req *card.GetCardsRequest
 		q = q.Where("name ILIKE ? OR subtitle ILIKE ?", like, like)
 	}
 	if ids := req.GetTagIds(); len(ids) > 0 {
-		// AND-семантика: карточка должна иметь все указанные теги
 		q = q.
 			Joins("JOIN card_tags ct ON ct.card_id = cards.id").
 			Where("ct.tag_id IN ?", ids).
@@ -163,8 +154,6 @@ func (r *cardRepository) GetCards(ctx context.Context, req *card.GetCardsRequest
 		Total: int32(total),
 	}, nil
 }
-
-// ---------- UpdateCard ----------
 
 func (r *cardRepository) UpdateCard(ctx context.Context, req *card.UpdateCardRequest) (*card.Card, error) {
 	if req == nil {
@@ -199,8 +188,6 @@ func (r *cardRepository) UpdateCard(ctx context.Context, req *card.UpdateCardReq
 	if req.Gallery != nil {
 		updates["gallery"] = req.GetGallery()
 	}
-	// attributes: nil = не менять, {} = очистить, иначе заменить.
-	// Updates(map) корректно записывает nil -> NULL и {} -> {}.
 	if req.Attributes != nil {
 		attrs, err := structToMap(req.Attributes)
 		if err != nil {
@@ -219,7 +206,6 @@ func (r *cardRepository) UpdateCard(ctx context.Context, req *card.UpdateCardReq
 		}
 	}
 
-	// Связи обновляем только если поле реально передано.
 	if req.TagIds != nil {
 		var tags []model.Tag
 		if len(req.GetTagIds()) > 0 {
@@ -250,8 +236,6 @@ func (r *cardRepository) UpdateCard(ctx context.Context, req *card.UpdateCardReq
 	return r.reload(ctx, int(req.GetId()))
 }
 
-// ---------- DeleteCard ----------
-
 func (r *cardRepository) DeleteCard(ctx context.Context, req *card.DeleteCardRequest) (*emptypb.Empty, error) {
 	if req == nil {
 		return nil, errors.New("request is nil")
@@ -271,8 +255,6 @@ func (r *cardRepository) DeleteCard(ctx context.Context, req *card.DeleteCardReq
 	return &emptypb.Empty{}, nil
 }
 
-// ---------- helpers ----------
-
 func (r *cardRepository) preload(q *gorm.DB) *gorm.DB {
 	return q.
 		Preload("Category").
@@ -280,7 +262,6 @@ func (r *cardRepository) preload(q *gorm.DB) *gorm.DB {
 		Preload("Author").
 		Preload("Tags").
 		Preload("Related")
-	// NB: Related.Related не грузим — иначе взрыв по рекурсии
 }
 
 func (r *cardRepository) reload(ctx context.Context, id int) (*card.Card, error) {
@@ -291,8 +272,6 @@ func (r *cardRepository) reload(ctx context.Context, id int) (*card.Card, error)
 	return cardToProto(&m), nil
 }
 
-// structToMap превращает proto Struct в map для GORM-сериализации в JSONB.
-// nil Struct -> nil map (в БД будет NULL).
 func structToMap(s *structpb.Struct) (map[string]any, error) {
 	if s == nil {
 		return nil, nil
@@ -300,7 +279,6 @@ func structToMap(s *structpb.Struct) (map[string]any, error) {
 	return s.AsMap(), nil
 }
 
-// mapToStruct — обратная операция для cardToProto.
 func mapToStruct(m map[string]any) (*structpb.Struct, error) {
 	if m == nil {
 		return nil, nil
@@ -308,16 +286,11 @@ func mapToStruct(m map[string]any) (*structpb.Struct, error) {
 	return structpb.NewStruct(m)
 }
 
-// ---------- converters ----------
-
 func cardToProto(m *model.Card) *card.Card {
 	if m == nil {
 		return nil
 	}
 
-	// Attributes могут содержать значения, несовместимые со structpb
-	// (time.Time, NaN, Inf и т.п.). В таком случае отдаём nil,
-	// чтобы не ломать весь ответ.
 	attrs, err := mapToStruct(m.Attributes)
 	if err != nil {
 		attrs = nil
@@ -350,7 +323,7 @@ func cardToProto(m *model.Card) *card.Card {
 		out.Tags = append(out.Tags, tagToProto(&m.Tags[i]))
 	}
 	for i := range m.Related {
-		out.Related = append(out.Related, cardToProto(&m.Related[i])) // без вложенного Related
+		out.Related = append(out.Related, cardToProto(&m.Related[i]))
 	}
 	return out
 }

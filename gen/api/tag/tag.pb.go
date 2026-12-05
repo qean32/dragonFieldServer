@@ -120,9 +120,7 @@ func (x *CreateTagRequest) GetName() string {
 
 type GetTagsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Skip          int32                  `protobuf:"varint,1,opt,name=skip,proto3" json:"skip,omitempty"`
-	Take          int32                  `protobuf:"varint,2,opt,name=take,proto3" json:"take,omitempty"`
-	Search        *string                `protobuf:"bytes,3,opt,name=search,proto3,oneof" json:"search,omitempty"` // фильтр по name (ILIKE)
+	Search        *string                `protobuf:"bytes,3,opt,name=search,proto3,oneof" json:"search,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -157,20 +155,6 @@ func (*GetTagsRequest) Descriptor() ([]byte, []int) {
 	return file_tag_proto_rawDescGZIP(), []int{2}
 }
 
-func (x *GetTagsRequest) GetSkip() int32 {
-	if x != nil {
-		return x.Skip
-	}
-	return 0
-}
-
-func (x *GetTagsRequest) GetTake() int32 {
-	if x != nil {
-		return x.Take
-	}
-	return 0
-}
-
 func (x *GetTagsRequest) GetSearch() string {
 	if x != nil && x.Search != nil {
 		return *x.Search
@@ -181,7 +165,6 @@ func (x *GetTagsRequest) GetSearch() string {
 type GetTagsResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Tags          []*Tag                 `protobuf:"bytes,1,rep,name=tags,proto3" json:"tags,omitempty"`
-	Total         int32                  `protobuf:"varint,2,opt,name=total,proto3" json:"total,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -221,13 +204,6 @@ func (x *GetTagsResponse) GetTags() []*Tag {
 		return x.Tags
 	}
 	return nil
-}
-
-func (x *GetTagsResponse) GetTotal() int32 {
-	if x != nil {
-		return x.Total
-	}
-	return 0
 }
 
 type DeleteTagRequest struct {
@@ -283,15 +259,12 @@ const file_tag_proto_rawDesc = "" +
 	"\x02id\x18\x01 \x01(\x05R\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\"&\n" +
 	"\x10CreateTagRequest\x12\x12\n" +
-	"\x04name\x18\x01 \x01(\tR\x04name\"`\n" +
-	"\x0eGetTagsRequest\x12\x12\n" +
-	"\x04skip\x18\x01 \x01(\x05R\x04skip\x12\x12\n" +
-	"\x04take\x18\x02 \x01(\x05R\x04take\x12\x1b\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\"8\n" +
+	"\x0eGetTagsRequest\x12\x1b\n" +
 	"\x06search\x18\x03 \x01(\tH\x00R\x06search\x88\x01\x01B\t\n" +
-	"\a_search\"E\n" +
+	"\a_search\"/\n" +
 	"\x0fGetTagsResponse\x12\x1c\n" +
-	"\x04tags\x18\x01 \x03(\v2\b.tag.TagR\x04tags\x12\x14\n" +
-	"\x05total\x18\x02 \x01(\x05R\x05total\"\"\n" +
+	"\x04tags\x18\x01 \x03(\v2\b.tag.TagR\x04tags\"\"\n" +
 	"\x10DeleteTagRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x05R\x02id2\xac\x01\n" +
 	"\n" +

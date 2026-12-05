@@ -1,0 +1,50 @@
+syntax = "proto3";
+
+package auth;
+
+option go_package = "/auth;auth";
+
+import "google/protobuf/empty.proto";
+import "user.proto";
+
+service UserService {
+  rpc Registration(RegistrationRequest)   returns (AuthResponse);
+  rpc ResetPassword(ResetPasswordRequest) returns (google.protobuf.Empty);
+  rpc ChangePassword(ChangePasswordRequest) returns (google.protobuf.Empty);
+  rpc Auth(AuthRequest) returns (AuthResponse);
+  rpc Refresh(RefreshRequest) returns (AuthResponse);
+  rpc Logout(LogoutRequest) returns (google.protobuf.Empty);
+}
+
+message AuthResponse {
+  string access_token = 1;
+  string refresh_token = 2;
+  user.User user = 3;
+}
+
+message RefreshRequest {
+  string refresh_token = 1;
+}
+
+message LogoutRequest {
+  string refresh_token = 1;
+}
+
+message RegistrationRequest {
+  string name = 1;
+  string email = 2;
+  string password = 3;
+}
+
+message AuthRequest {
+  string email = 1;
+  string password = 2;
+}
+
+message ResetPasswordRequest {
+  string email = 1;
+}
+
+message ChangePasswordRequest {
+  string password = 3;
+}

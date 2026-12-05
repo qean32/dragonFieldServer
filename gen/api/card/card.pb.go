@@ -7,18 +7,17 @@
 package card
 
 import (
-	"dragonfieldserver/pkg/api/category"
-	"dragonfieldserver/pkg/api/tag"
-	"dragonfieldserver/pkg/api/user"
-	reflect "reflect"
-	sync "sync"
-	unsafe "unsafe"
-
+	"dragonfieldserver/gen/api/category"
+	"dragonfieldserver/gen/api/tag"
+	"dragonfieldserver/gen/api/user"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	emptypb "google.golang.org/protobuf/types/known/emptypb"
 	structpb "google.golang.org/protobuf/types/known/structpb"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
+	reflect "reflect"
+	sync "sync"
+	unsafe "unsafe"
 )
 
 const (
@@ -29,28 +28,24 @@ const (
 )
 
 type Card struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	Id    int32                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	// FK
-	CategoryId    int32 `protobuf:"varint,2,opt,name=category_id,json=categoryId,proto3" json:"category_id,omitempty"`
-	SubCategoryId int32 `protobuf:"varint,3,opt,name=sub_category_id,json=subCategoryId,proto3" json:"sub_category_id,omitempty"`
-	AuthorId      int32 `protobuf:"varint,4,opt,name=author_id,json=authorId,proto3" json:"author_id,omitempty"`
-	// Вложенные объекты (при preload)
-	Category    *category.Category    `protobuf:"bytes,5,opt,name=category,proto3" json:"category,omitempty"`
-	SubCategory *category.SubCategory `protobuf:"bytes,6,opt,name=sub_category,json=subCategory,proto3" json:"sub_category,omitempty"`
-	Author      *user.User            `protobuf:"bytes,7,opt,name=author,proto3" json:"author,omitempty"`
-	// Контент
-	Name        string                 `protobuf:"bytes,8,opt,name=name,proto3" json:"name,omitempty"`
-	Subtitle    string                 `protobuf:"bytes,9,opt,name=subtitle,proto3" json:"subtitle,omitempty"`
-	Description string                 `protobuf:"bytes,10,opt,name=description,proto3" json:"description,omitempty"`
-	Label       string                 `protobuf:"bytes,11,opt,name=label,proto3" json:"label,omitempty"`
-	Gallery     []string               `protobuf:"bytes,12,rep,name=gallery,proto3" json:"gallery,omitempty"`
-	Tags        []*tag.Tag             `protobuf:"bytes,13,rep,name=tags,proto3" json:"tags,omitempty"`       // полные объекты тегов
-	Related     []*Card                `protobuf:"bytes,14,rep,name=related,proto3" json:"related,omitempty"` // связанные карточки
-	CreatedAt   *timestamppb.Timestamp `protobuf:"bytes,15,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	UpdatedAt   *timestamppb.Timestamp `protobuf:"bytes,16,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
-	// Произвольные атрибуты (JSONB в БД)
-	Attributes    *structpb.Struct `protobuf:"bytes,17,opt,name=attributes,proto3" json:"attributes,omitempty"` // ← перенесено на свободный номер
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            int32                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	CategoryId    int32                  `protobuf:"varint,2,opt,name=category_id,json=categoryId,proto3" json:"category_id,omitempty"`
+	SubCategoryId int32                  `protobuf:"varint,3,opt,name=sub_category_id,json=subCategoryId,proto3" json:"sub_category_id,omitempty"`
+	AuthorId      int32                  `protobuf:"varint,4,opt,name=author_id,json=authorId,proto3" json:"author_id,omitempty"`
+	Category      *category.Category     `protobuf:"bytes,5,opt,name=category,proto3" json:"category,omitempty"`
+	SubCategory   *category.SubCategory  `protobuf:"bytes,6,opt,name=sub_category,json=subCategory,proto3" json:"sub_category,omitempty"`
+	Author        *user.User             `protobuf:"bytes,7,opt,name=author,proto3" json:"author,omitempty"`
+	Name          string                 `protobuf:"bytes,8,opt,name=name,proto3" json:"name,omitempty"`
+	Subtitle      string                 `protobuf:"bytes,9,opt,name=subtitle,proto3" json:"subtitle,omitempty"`
+	Description   string                 `protobuf:"bytes,10,opt,name=description,proto3" json:"description,omitempty"`
+	Label         string                 `protobuf:"bytes,11,opt,name=label,proto3" json:"label,omitempty"`
+	Gallery       []string               `protobuf:"bytes,12,rep,name=gallery,proto3" json:"gallery,omitempty"`
+	Tags          []*tag.Tag             `protobuf:"bytes,13,rep,name=tags,proto3" json:"tags,omitempty"`
+	Related       []*Card                `protobuf:"bytes,14,rep,name=related,proto3" json:"related,omitempty"`
+	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,15,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	UpdatedAt     *timestamppb.Timestamp `protobuf:"bytes,16,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	Attributes    *structpb.Struct       `protobuf:"bytes,17,opt,name=attributes,proto3" json:"attributes,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -208,15 +203,14 @@ type CreateCardRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	CategoryId    int32                  `protobuf:"varint,1,opt,name=category_id,json=categoryId,proto3" json:"category_id,omitempty"`
 	SubCategoryId int32                  `protobuf:"varint,2,opt,name=sub_category_id,json=subCategoryId,proto3" json:"sub_category_id,omitempty"`
-	AuthorId      int32                  `protobuf:"varint,3,opt,name=author_id,json=authorId,proto3" json:"author_id,omitempty"`
 	Name          string                 `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`
 	Subtitle      string                 `protobuf:"bytes,5,opt,name=subtitle,proto3" json:"subtitle,omitempty"`
 	Description   string                 `protobuf:"bytes,6,opt,name=description,proto3" json:"description,omitempty"`
 	Label         string                 `protobuf:"bytes,7,opt,name=label,proto3" json:"label,omitempty"`
 	Gallery       []string               `protobuf:"bytes,8,rep,name=gallery,proto3" json:"gallery,omitempty"`
-	TagIds        []int32                `protobuf:"varint,9,rep,packed,name=tag_ids,json=tagIds,proto3" json:"tag_ids,omitempty"`              // если теги — существующие
-	RelatedIds    []int32                `protobuf:"varint,11,rep,packed,name=related_ids,json=relatedIds,proto3" json:"related_ids,omitempty"` // id связанных карточек
-	Attributes    *structpb.Struct       `protobuf:"bytes,12,opt,name=attributes,proto3" json:"attributes,omitempty"`                           // ← добавлено
+	TagIds        []int32                `protobuf:"varint,9,rep,packed,name=tag_ids,json=tagIds,proto3" json:"tag_ids,omitempty"`
+	RelatedIds    []int32                `protobuf:"varint,11,rep,packed,name=related_ids,json=relatedIds,proto3" json:"related_ids,omitempty"`
+	Attributes    *structpb.Struct       `protobuf:"bytes,12,opt,name=attributes,proto3" json:"attributes,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -261,13 +255,6 @@ func (x *CreateCardRequest) GetCategoryId() int32 {
 func (x *CreateCardRequest) GetSubCategoryId() int32 {
 	if x != nil {
 		return x.SubCategoryId
-	}
-	return 0
-}
-
-func (x *CreateCardRequest) GetAuthorId() int32 {
-	if x != nil {
-		return x.AuthorId
 	}
 	return 0
 }
@@ -380,7 +367,7 @@ type GetCardsRequest struct {
 	SubCategoryId *int32                 `protobuf:"varint,4,opt,name=sub_category_id,json=subCategoryId,proto3,oneof" json:"sub_category_id,omitempty"`
 	AuthorId      *int32                 `protobuf:"varint,5,opt,name=author_id,json=authorId,proto3,oneof" json:"author_id,omitempty"`
 	Search        *string                `protobuf:"bytes,6,opt,name=search,proto3,oneof" json:"search,omitempty"`
-	TagIds        []int32                `protobuf:"varint,7,rep,packed,name=tag_ids,json=tagIds,proto3" json:"tag_ids,omitempty"` // фильтр по тегам (логику AND/OR — на сервисе)
+	TagIds        []int32                `protobuf:"varint,7,rep,packed,name=tag_ids,json=tagIds,proto3" json:"tag_ids,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -521,17 +508,14 @@ type UpdateCardRequest struct {
 	Id            int32                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
 	CategoryId    *int32                 `protobuf:"varint,2,opt,name=category_id,json=categoryId,proto3,oneof" json:"category_id,omitempty"`
 	SubCategoryId *int32                 `protobuf:"varint,3,opt,name=sub_category_id,json=subCategoryId,proto3,oneof" json:"sub_category_id,omitempty"`
-	AuthorId      *int32                 `protobuf:"varint,4,opt,name=author_id,json=authorId,proto3,oneof" json:"author_id,omitempty"`
 	Name          *string                `protobuf:"bytes,5,opt,name=name,proto3,oneof" json:"name,omitempty"`
 	Subtitle      *string                `protobuf:"bytes,6,opt,name=subtitle,proto3,oneof" json:"subtitle,omitempty"`
 	Description   *string                `protobuf:"bytes,7,opt,name=description,proto3,oneof" json:"description,omitempty"`
 	Label         *string                `protobuf:"bytes,8,opt,name=label,proto3,oneof" json:"label,omitempty"`
-	// семантика: пустой массив = очистить, отсутствие = не менять
-	Gallery    []string `protobuf:"bytes,9,rep,name=gallery,proto3" json:"gallery,omitempty"`
-	TagIds     []int32  `protobuf:"varint,10,rep,packed,name=tag_ids,json=tagIds,proto3" json:"tag_ids,omitempty"`
-	RelatedIds []int32  `protobuf:"varint,11,rep,packed,name=related_ids,json=relatedIds,proto3" json:"related_ids,omitempty"`
-	// nil = не менять, Struct{} = очистить, иначе — заменить целиком
-	Attributes    *structpb.Struct `protobuf:"bytes,12,opt,name=attributes,proto3,oneof" json:"attributes,omitempty"` // ← добавлено
+	Gallery       []string               `protobuf:"bytes,9,rep,name=gallery,proto3" json:"gallery,omitempty"`
+	TagIds        []int32                `protobuf:"varint,10,rep,packed,name=tag_ids,json=tagIds,proto3" json:"tag_ids,omitempty"`
+	RelatedIds    []int32                `protobuf:"varint,11,rep,packed,name=related_ids,json=relatedIds,proto3" json:"related_ids,omitempty"`
+	Attributes    *structpb.Struct       `protobuf:"bytes,12,opt,name=attributes,proto3,oneof" json:"attributes,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -583,13 +567,6 @@ func (x *UpdateCardRequest) GetCategoryId() int32 {
 func (x *UpdateCardRequest) GetSubCategoryId() int32 {
 	if x != nil && x.SubCategoryId != nil {
 		return *x.SubCategoryId
-	}
-	return 0
-}
-
-func (x *UpdateCardRequest) GetAuthorId() int32 {
-	if x != nil && x.AuthorId != nil {
-		return *x.AuthorId
 	}
 	return 0
 }
@@ -726,12 +703,11 @@ const file_card_proto_rawDesc = "" +
 	"updated_at\x18\x10 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x127\n" +
 	"\n" +
 	"attributes\x18\x11 \x01(\v2\x17.google.protobuf.StructR\n" +
-	"attributes\"\xee\x02\n" +
+	"attributes\"\xd1\x02\n" +
 	"\x11CreateCardRequest\x12\x1f\n" +
 	"\vcategory_id\x18\x01 \x01(\x05R\n" +
 	"categoryId\x12&\n" +
-	"\x0fsub_category_id\x18\x02 \x01(\x05R\rsubCategoryId\x12\x1b\n" +
-	"\tauthor_id\x18\x03 \x01(\x05R\bauthorId\x12\x12\n" +
+	"\x0fsub_category_id\x18\x02 \x01(\x05R\rsubCategoryId\x12\x12\n" +
 	"\x04name\x18\x04 \x01(\tR\x04name\x12\x1a\n" +
 	"\bsubtitle\x18\x05 \x01(\tR\bsubtitle\x12 \n" +
 	"\vdescription\x18\x06 \x01(\tR\vdescription\x12\x14\n" +
@@ -762,29 +738,26 @@ const file_card_proto_rawDesc = "" +
 	"\x10GetCardsResponse\x12 \n" +
 	"\x05cards\x18\x01 \x03(\v2\n" +
 	".card.CardR\x05cards\x12\x14\n" +
-	"\x05total\x18\x02 \x01(\x05R\x05total\"\x97\x04\n" +
+	"\x05total\x18\x02 \x01(\x05R\x05total\"\xe7\x03\n" +
 	"\x11UpdateCardRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x05R\x02id\x12$\n" +
 	"\vcategory_id\x18\x02 \x01(\x05H\x00R\n" +
 	"categoryId\x88\x01\x01\x12+\n" +
-	"\x0fsub_category_id\x18\x03 \x01(\x05H\x01R\rsubCategoryId\x88\x01\x01\x12 \n" +
-	"\tauthor_id\x18\x04 \x01(\x05H\x02R\bauthorId\x88\x01\x01\x12\x17\n" +
-	"\x04name\x18\x05 \x01(\tH\x03R\x04name\x88\x01\x01\x12\x1f\n" +
-	"\bsubtitle\x18\x06 \x01(\tH\x04R\bsubtitle\x88\x01\x01\x12%\n" +
-	"\vdescription\x18\a \x01(\tH\x05R\vdescription\x88\x01\x01\x12\x19\n" +
-	"\x05label\x18\b \x01(\tH\x06R\x05label\x88\x01\x01\x12\x18\n" +
+	"\x0fsub_category_id\x18\x03 \x01(\x05H\x01R\rsubCategoryId\x88\x01\x01\x12\x17\n" +
+	"\x04name\x18\x05 \x01(\tH\x02R\x04name\x88\x01\x01\x12\x1f\n" +
+	"\bsubtitle\x18\x06 \x01(\tH\x03R\bsubtitle\x88\x01\x01\x12%\n" +
+	"\vdescription\x18\a \x01(\tH\x04R\vdescription\x88\x01\x01\x12\x19\n" +
+	"\x05label\x18\b \x01(\tH\x05R\x05label\x88\x01\x01\x12\x18\n" +
 	"\agallery\x18\t \x03(\tR\agallery\x12\x17\n" +
 	"\atag_ids\x18\n" +
 	" \x03(\x05R\x06tagIds\x12\x1f\n" +
 	"\vrelated_ids\x18\v \x03(\x05R\n" +
 	"relatedIds\x12<\n" +
 	"\n" +
-	"attributes\x18\f \x01(\v2\x17.google.protobuf.StructH\aR\n" +
+	"attributes\x18\f \x01(\v2\x17.google.protobuf.StructH\x06R\n" +
 	"attributes\x88\x01\x01B\x0e\n" +
 	"\f_category_idB\x12\n" +
-	"\x10_sub_category_idB\f\n" +
-	"\n" +
-	"_author_idB\a\n" +
+	"\x10_sub_category_idB\a\n" +
 	"\x05_nameB\v\n" +
 	"\t_subtitleB\x0e\n" +
 	"\f_descriptionB\b\n" +

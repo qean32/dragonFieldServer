@@ -5,7 +5,7 @@ import (
 
 	"google.golang.org/protobuf/types/known/emptypb"
 
-	card "dragonfieldserver/pkg/api/card"
+	"dragonfieldserver/gen/api/card"
 	"dragonfieldserver/pkg/repository"
 )
 

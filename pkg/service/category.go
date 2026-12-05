@@ -8,7 +8,7 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/emptypb"
 
-	category "dragonfieldserver/pkg/api/category"
+	category "dragonfieldserver/gen/api/category"
 	"dragonfieldserver/pkg/repository"
 )
 

@@ -12,29 +12,21 @@ service TagService {
   rpc DeleteTag(DeleteTagRequest) returns (google.protobuf.Empty);
 }
 
-// ---------- Сущность ----------
-
 message Tag {
   int32 id = 1;
   string name = 2;
 }
-
-// ---------- Requests / Responses ----------
 
 message CreateTagRequest {
   string name = 1;
 }
 
 message GetTagsRequest {
-  int32 skip = 1;
-  int32 take = 2;
-
-  optional string search = 3; // фильтр по name (ILIKE)
+  optional string search = 3;
 }
 
 message GetTagsResponse {
   repeated Tag tags = 1;
-  int32 total = 2;
 }
 
 message DeleteTagRequest {

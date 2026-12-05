@@ -8,7 +8,7 @@ import (
 	"google.golang.org/protobuf/types/known/emptypb"
 	"gorm.io/gorm"
 
-	category "dragonfieldserver/pkg/api/category"
+	category "dragonfieldserver/gen/api/category"
 	"dragonfieldserver/pkg/model"
 )
 
