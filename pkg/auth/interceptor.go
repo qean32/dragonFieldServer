@@ -11,10 +11,9 @@ import (
 )
 
 var publicMethods = map[string]bool{
-	"/user.UserService/Registration": true,
-	"/user.UserService/Auth":         true,
-	"/user.UserService/Refresh":      true, // ← добавь
-	"/user.UserService/Logout":       true, // ← добавь
+	"/auth.UserService/Registration": true,
+	"/auth.UserService/Auth":         true,
+	"/auth.UserService/Refresh":      true,
 	"/grpc.health.v1.Health/Check":   true,
 }
 
@@ -45,6 +44,6 @@ func UnaryAuthInterceptor(
 		return nil, status.Error(codes.Unauthenticated, "invalid token")
 	}
 
-	ctx = context.WithValue(ctx, "userId", claims.UserId)
+	ctx = WithUserID(ctx, claims.UserId)
 	return handler(ctx, req)
 }

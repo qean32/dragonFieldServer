@@ -26,6 +26,7 @@ var (
 	ErrCategoryNotFound    = errors.New("category not found")
 	ErrSubCategoryNotFound = errors.New("subcategory not found")
 	ErrCategoryHasChildren = errors.New("category has subcategories")
+	ErrSubCategoryInUse    = errors.New("subcategory is used by cards")
 )
 
 type categoryRepository struct {
@@ -52,30 +53,11 @@ func (r *categoryRepository) CreateCategory(ctx context.Context, req *category.C
 	return categoryToProto(m), nil
 }
 
-// ---------- Category: Get ----------
-
 func (r *categoryRepository) GetCategories(ctx context.Context, req *category.GetCategoriesRequest) (*category.GetCategoriesResponse, error) {
-	skip := int(req.GetSkip())
-	if skip < 0 {
-		skip = 0
-	}
-	take := int(req.GetTake())
-	if take <= 0 || take > 100 {
-		take = 20
-	}
-
-	q := r.db.WithContext(ctx).Model(&model.Category{})
-	if req.Search != nil && req.GetSearch() != "" {
-		q = q.Where("name ILIKE ?", "%"+req.GetSearch()+"%")
-	}
-
-	var total int64
-	if err := q.Count(&total).Error; err != nil {
-		return nil, fmt.Errorf("count categories: %w", err)
-	}
-
 	var rows []model.Category
-	if err := q.Order("id ASC").Offset(skip).Limit(take).Find(&rows).Error; err != nil {
+	if err := r.db.WithContext(ctx).
+		Order("id ASC").
+		Find(&rows).Error; err != nil {
 		return nil, fmt.Errorf("list categories: %w", err)
 	}
 
@@ -83,17 +65,14 @@ func (r *categoryRepository) GetCategories(ctx context.Context, req *category.Ge
 	for i := range rows {
 		out = append(out, categoryToProto(&rows[i]))
 	}
-	return &category.GetCategoriesResponse{Categories: out, Total: int32(total)}, nil
+	return &category.GetCategoriesResponse{Categories: out}, nil
 }
 
-// ---------- Category: Delete ----------
-
 func (r *categoryRepository) DeleteCategory(ctx context.Context, req *category.DeleteCategoryRequest) (*emptypb.Empty, error) {
-	if req.GetId() == 0 {
+	if req == nil || req.GetId() == 0 {
 		return nil, errors.New("id is required")
 	}
 
-	// запрет удаления, если есть подкатегории
 	var cnt int64
 	if err := r.db.WithContext(ctx).Model(&model.SubCategory{}).
 		Where("category_id = ?", req.GetId()).
@@ -114,17 +93,14 @@ func (r *categoryRepository) DeleteCategory(ctx context.Context, req *category.D
 	return &emptypb.Empty{}, nil
 }
 
-// ---------- SubCategory: Create ----------
-
 func (r *categoryRepository) CreateSubCategory(ctx context.Context, req *category.CreateSubCategoryRequest) (*category.SubCategory, error) {
-	if req.GetName() == "" {
+	if req == nil || req.GetName() == "" {
 		return nil, errors.New("name is required")
 	}
 	if req.GetCategoryId() == 0 {
 		return nil, errors.New("category_id is required")
 	}
 
-	// проверяем, что родитель существует
 	var parent model.Category
 	if err := r.db.WithContext(ctx).First(&parent, req.GetCategoryId()).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -140,39 +116,26 @@ func (r *categoryRepository) CreateSubCategory(ctx context.Context, req *categor
 	if err := r.db.WithContext(ctx).Create(m).Error; err != nil {
 		return nil, fmt.Errorf("create subcategory: %w", err)
 	}
+
+	if err := r.db.WithContext(ctx).Preload("Category").First(m, m.Id).Error; err != nil {
+		return nil, fmt.Errorf("reload subcategory %d: %w", m.Id, err)
+	}
 	return subCategoryToProto(m), nil
 }
 
-// ---------- SubCategory: Get ----------
-
 func (r *categoryRepository) GetSubCategories(ctx context.Context, req *category.GetSubCategoriesRequest) (*category.GetSubCategoriesResponse, error) {
-	skip := int(req.GetSkip())
-	if skip < 0 {
-		skip = 0
-	}
-	take := int(req.GetTake())
-	if take <= 0 || take > 100 {
-		take = 20
+	if req == nil {
+		return nil, errors.New("request is nil")
 	}
 
 	q := r.db.WithContext(ctx).Model(&model.SubCategory{})
 	if req.CategoryId != nil {
 		q = q.Where("category_id = ?", req.GetCategoryId())
 	}
-	if req.Search != nil && req.GetSearch() != "" {
-		q = q.Where("name ILIKE ?", "%"+req.GetSearch()+"%")
-	}
-
-	var total int64
-	if err := q.Count(&total).Error; err != nil {
-		return nil, fmt.Errorf("count subcategories: %w", err)
-	}
 
 	var rows []model.SubCategory
 	if err := q.Preload("Category").
 		Order("id ASC").
-		Offset(skip).
-		Limit(take).
 		Find(&rows).Error; err != nil {
 		return nil, fmt.Errorf("list subcategories: %w", err)
 	}
@@ -181,17 +144,14 @@ func (r *categoryRepository) GetSubCategories(ctx context.Context, req *category
 	for i := range rows {
 		out = append(out, subCategoryToProto(&rows[i]))
 	}
-	return &category.GetSubCategoriesResponse{SubCategories: out, Total: int32(total)}, nil
+	return &category.GetSubCategoriesResponse{SubCategories: out}, nil
 }
 
-// ---------- SubCategory: Delete ----------
-
 func (r *categoryRepository) DeleteSubCategory(ctx context.Context, req *category.DeleteSubCategoryRequest) (*emptypb.Empty, error) {
-	if req.GetId() == 0 {
+	if req == nil || req.GetId() == 0 {
 		return nil, errors.New("id is required")
 	}
 
-	// запрет удаления, если на подкатегорию ссылаются карточки
 	var cnt int64
 	if err := r.db.WithContext(ctx).Model(&model.Card{}).
 		Where("sub_category_id = ?", req.GetId()).
@@ -199,7 +159,7 @@ func (r *categoryRepository) DeleteSubCategory(ctx context.Context, req *categor
 		return nil, fmt.Errorf("check cards: %w", err)
 	}
 	if cnt > 0 {
-		return nil, errors.New("subcategory is used by cards")
+		return nil, ErrSubCategoryInUse
 	}
 
 	res := r.db.WithContext(ctx).Delete(&model.SubCategory{}, req.GetId())

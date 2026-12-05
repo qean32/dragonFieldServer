@@ -3,11 +3,12 @@ package main
 import (
 	"context"
 	"dragonfieldserver/cmd/interceptor"
+	"dragonfieldserver/gen/api/auth"
 	"dragonfieldserver/gen/api/card"
 	"dragonfieldserver/gen/api/category"
 	"dragonfieldserver/gen/api/tag"
 	"dragonfieldserver/gen/api/user"
-	"dragonfieldserver/pkg/auth"
+	authpkg "dragonfieldserver/pkg/auth"
 	"dragonfieldserver/pkg/repository"
 	"dragonfieldserver/pkg/service"
 	"log/slog"
@@ -17,7 +18,6 @@ import (
 	"google.golang.org/grpc"
 )
 
-// Server оборачивает gRPC-сервер и управляет его жизненным циклом.
 type Server struct {
 	grpc *grpc.Server
 	addr string
@@ -26,7 +26,7 @@ type Server struct {
 
 func New(addr string, log *slog.Logger) *Server {
 	s := grpc.NewServer(
-		grpc.UnaryInterceptor(auth.UnaryAuthInterceptor),
+		grpc.UnaryInterceptor(authpkg.UnaryAuthInterceptor),
 		grpc.ChainUnaryInterceptor(
 			interceptor.Recovery(log),
 			interceptor.RequestID(),
@@ -45,17 +45,20 @@ func New(addr string, log *slog.Logger) *Server {
 	userRepo := repository.NewUserRepository(db)
 	categoryRepo := repository.NewCategoryRepository(db)
 	refreshRepo := repository.NewRefreshTokenRepository(db)
+	authRepo := repository.NewAuthRepository(db)
 
 	// 3. gRPC-серверы (по одному на сервис)
 	cardSrv := service.NewCardServer(cardRepo)
 	categorySrv := service.NewCategoryServer(categoryRepo)
 	tagSrv := service.NewTagServer(tagRepo)
-	userSrv := service.NewUserServer(userRepo, refreshRepo)
+	userSrv := service.NewUserServer(userRepo)
+	authSrv := service.NewAuthServer(authRepo, userRepo, refreshRepo)
 
 	card.RegisterCardServiceServer(s, cardSrv)
 	tag.RegisterTagServiceServer(s, tagSrv)
 	user.RegisterUserServiceServer(s, userSrv)
 	category.RegisterCategoryServiceServer(s, categorySrv)
+	auth.RegisterUserServiceServer(s, authSrv)
 
 	return &Server{grpc: s, addr: addr, log: log}
 }

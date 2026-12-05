@@ -30,8 +30,6 @@ func NewTagRepository(db *gorm.DB) TagRepository {
 
 var _ TagRepository = (*tagRepository)(nil)
 
-// ---------- CreateTag ----------
-
 func (r *tagRepository) CreateTag(ctx context.Context, req *tag.CreateTagRequest) (*tag.Tag, error) {
 	if req == nil {
 		return nil, errors.New("request is nil")
@@ -52,20 +50,9 @@ func (r *tagRepository) CreateTag(ctx context.Context, req *tag.CreateTagRequest
 	return tagToProto(m), nil
 }
 
-// ---------- GetTags ----------
-
 func (r *tagRepository) GetTags(ctx context.Context, req *tag.GetTagsRequest) (*tag.GetTagsResponse, error) {
 	if req == nil {
 		return nil, errors.New("request is nil")
-	}
-
-	skip := int(req.GetSkip())
-	if skip < 0 {
-		skip = 0
-	}
-	take := int(req.GetTake())
-	if take <= 0 || take > 100 {
-		take = 20
 	}
 
 	q := r.db.WithContext(ctx).Model(&model.Tag{})
@@ -73,16 +60,8 @@ func (r *tagRepository) GetTags(ctx context.Context, req *tag.GetTagsRequest) (*
 		q = q.Where("name ILIKE ?", "%"+req.GetSearch()+"%")
 	}
 
-	var total int64
-	if err := q.Count(&total).Error; err != nil {
-		return nil, fmt.Errorf("count tags: %w", err)
-	}
-
 	var rows []model.Tag
-	if err := q.Order("id ASC").
-		Offset(skip).
-		Limit(take).
-		Find(&rows).Error; err != nil {
+	if err := q.Order("id ASC").Find(&rows).Error; err != nil {
 		return nil, fmt.Errorf("list tags: %w", err)
 	}
 
@@ -91,13 +70,8 @@ func (r *tagRepository) GetTags(ctx context.Context, req *tag.GetTagsRequest) (*
 		out = append(out, tagToProto(&rows[i]))
 	}
 
-	return &tag.GetTagsResponse{
-		Tags:  out,
-		Total: int32(total),
-	}, nil
+	return &tag.GetTagsResponse{Tags: out}, nil
 }
-
-// ---------- DeleteTag ----------
 
 func (r *tagRepository) DeleteTag(ctx context.Context, req *tag.DeleteTagRequest) (*emptypb.Empty, error) {
 	if req == nil {
@@ -107,8 +81,6 @@ func (r *tagRepository) DeleteTag(ctx context.Context, req *tag.DeleteTagRequest
 		return nil, errors.New("tag id is required")
 	}
 
-	// NB: card_tags (many2many) очистится каскадно, если в модели
-	// constraint:OnDelete:CASCADE — иначе связи останутся «висеть».
 	res := r.db.WithContext(ctx).Delete(&model.Tag{}, req.GetId())
 	if res.Error != nil {
 		return nil, fmt.Errorf("delete tag %d: %w", req.GetId(), res.Error)

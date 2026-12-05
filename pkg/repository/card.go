@@ -11,6 +11,7 @@ import (
 	"gorm.io/gorm"
 
 	"dragonfieldserver/gen/api/card"
+	authpkg "dragonfieldserver/pkg/auth"
 	"dragonfieldserver/pkg/model"
 )
 
@@ -38,16 +39,19 @@ func (r *cardRepository) CreateCard(ctx context.Context, req *card.CreateCardReq
 	if req == nil {
 		return nil, errors.New("request is nil")
 	}
-
 	attrs, err := structToMap(req.GetAttributes())
 	if err != nil {
 		return nil, fmt.Errorf("attributes: %w", err)
+	}
+	userId, err := authpkg.UserIdFromContext(ctx)
+	if err != nil {
+		return nil, err
 	}
 
 	m := &model.Card{
 		CategoryId:    int(req.GetCategoryId()),
 		SubCategoryId: int(req.GetSubCategoryId()),
-		AuthorId:      int(req.GetAuthorId()),
+		AuthorId:      userId,
 		Name:          req.GetName(),
 		SubTitle:      req.GetSubtitle(),
 		Description:   req.GetDescription(),
@@ -169,9 +173,6 @@ func (r *cardRepository) UpdateCard(ctx context.Context, req *card.UpdateCardReq
 	}
 	if req.SubCategoryId != nil {
 		updates["sub_category_id"] = int(req.GetSubCategoryId())
-	}
-	if req.AuthorId != nil {
-		updates["author_id"] = int(req.GetAuthorId())
 	}
 	if req.Name != nil {
 		updates["name"] = req.GetName()
