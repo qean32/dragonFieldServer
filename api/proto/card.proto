@@ -6,6 +6,7 @@ option go_package = "/cardv1;cardv1";
 
 import "google/protobuf/timestamp.proto";
 import "google/protobuf/empty.proto";
+import "google/protobuf/struct.proto";   // для attributes
 import "user.proto";
 import "tag.proto";
 import "category.proto";
@@ -41,11 +42,14 @@ message Card {
   string label = 11;
   repeated string gallery = 12;
 
-  repeated tag.Tag tags = 13;      // полные объекты тегов
-  repeated Card related = 14;  // связанные карточки
+  repeated tag.Tag tags = 13;       // полные объекты тегов
+  repeated Card related = 14;       // связанные карточки
 
   google.protobuf.Timestamp created_at = 15;
   google.protobuf.Timestamp updated_at = 16;
+
+  // Произвольные атрибуты (JSONB в БД)
+  google.protobuf.Struct attributes = 17;   // ← перенесено на свободный номер
 }
 
 // ---------- Requests / Responses ----------
@@ -64,6 +68,8 @@ message CreateCardRequest {
 
   repeated int32 tag_ids = 9;        // если теги — существующие
   repeated int32 related_ids = 11;   // id связанных карточек
+
+  google.protobuf.Struct attributes = 12;   // ← добавлено
 }
 
 message GetCardRequest {
@@ -104,6 +110,9 @@ message UpdateCardRequest {
 
   repeated int32 tag_ids = 10;
   repeated int32 related_ids = 11;
+
+  // nil = не менять, Struct{} = очистить, иначе — заменить целиком
+  optional google.protobuf.Struct attributes = 12;   // ← добавлено
 }
 
 message DeleteCardRequest {

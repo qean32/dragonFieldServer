@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"google.golang.org/protobuf/types/known/emptypb"
+	"google.golang.org/protobuf/types/known/structpb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 	"gorm.io/gorm"
 
@@ -40,6 +41,11 @@ func (r *cardRepository) CreateCard(ctx context.Context, req *cardv1.CreateCardR
 		return nil, errors.New("request is nil")
 	}
 
+	attrs, err := structToMap(req.GetAttributes())
+	if err != nil {
+		return nil, fmt.Errorf("attributes: %w", err)
+	}
+
 	m := &model.Card{
 		CategoryId:    int(req.GetCategoryId()),
 		SubCategoryId: int(req.GetSubCategoryId()),
@@ -49,6 +55,7 @@ func (r *cardRepository) CreateCard(ctx context.Context, req *cardv1.CreateCardR
 		Description:   req.GetDescription(),
 		Label:         req.GetLabel(),
 		Gallery:       req.GetGallery(),
+		Attributes:    attrs,
 	}
 
 	// Теги: подтягиваем существующие по id (many2many)
@@ -69,7 +76,6 @@ func (r *cardRepository) CreateCard(ctx context.Context, req *cardv1.CreateCardR
 		return nil, fmt.Errorf("create card: %w", err)
 	}
 
-	// Перечитываем с preload, чтобы вернуть полный объект
 	return r.reload(ctx, m.Id)
 }
 
@@ -193,6 +199,15 @@ func (r *cardRepository) UpdateCard(ctx context.Context, req *cardv1.UpdateCardR
 	if req.Gallery != nil {
 		updates["gallery"] = req.GetGallery()
 	}
+	// attributes: nil = не менять, {} = очистить, иначе заменить.
+	// Updates(map) корректно записывает nil -> NULL и {} -> {}.
+	if req.Attributes != nil {
+		attrs, err := structToMap(req.Attributes)
+		if err != nil {
+			return nil, fmt.Errorf("attributes: %w", err)
+		}
+		updates["attributes"] = attrs
+	}
 
 	if len(updates) > 0 {
 		res := r.db.WithContext(ctx).
@@ -204,13 +219,7 @@ func (r *cardRepository) UpdateCard(ctx context.Context, req *cardv1.UpdateCardR
 		}
 	}
 
-	// Связи обновляем только если поле реально передано (nil vs []).
-	// В proto3 repeated всегда не-nil после анмаршалинга, поэтому
-	// на клиенте отличать «не передано» от «передано пустым» нечем —
-	// трактуем как «передано» всегда, если len > 0, иначе не трогаем.
-	// Если нужно «очистить» — передавай []int32{} (пустой срез != nil в Go
-	// на клиенте; в proto3 это неотличимо, поэтому очистка = отдельный RPC
-	// или флаг — см. примечание ниже).
+	// Связи обновляем только если поле реально передано.
 	if req.TagIds != nil {
 		var tags []model.Tag
 		if len(req.GetTagIds()) > 0 {
@@ -282,12 +291,38 @@ func (r *cardRepository) reload(ctx context.Context, id int) (*cardv1.Card, erro
 	return cardToProto(&m), nil
 }
 
+// structToMap превращает proto Struct в map для GORM-сериализации в JSONB.
+// nil Struct -> nil map (в БД будет NULL).
+func structToMap(s *structpb.Struct) (map[string]any, error) {
+	if s == nil {
+		return nil, nil
+	}
+	return s.AsMap(), nil
+}
+
+// mapToStruct — обратная операция для cardToProto.
+func mapToStruct(m map[string]any) (*structpb.Struct, error) {
+	if m == nil {
+		return nil, nil
+	}
+	return structpb.NewStruct(m)
+}
+
 // ---------- converters ----------
 
 func cardToProto(m *model.Card) *cardv1.Card {
 	if m == nil {
 		return nil
 	}
+
+	// Attributes могут содержать значения, несовместимые со structpb
+	// (time.Time, NaN, Inf и т.п.). В таком случае отдаём nil,
+	// чтобы не ломать весь ответ.
+	attrs, err := mapToStruct(m.Attributes)
+	if err != nil {
+		attrs = nil
+	}
+
 	out := &cardv1.Card{
 		Id:            int32(m.Id),
 		CategoryId:    int32(m.CategoryId),
@@ -298,6 +333,7 @@ func cardToProto(m *model.Card) *cardv1.Card {
 		Description:   m.Description,
 		Label:         m.Label,
 		Gallery:       m.Gallery,
+		Attributes:    attrs,
 		CreatedAt:     timestamppb.New(m.CreatedAt),
 		UpdatedAt:     timestamppb.New(m.UpdatedAt),
 	}

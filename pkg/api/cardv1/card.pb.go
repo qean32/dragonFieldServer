@@ -17,6 +17,7 @@ import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	emptypb "google.golang.org/protobuf/types/known/emptypb"
+	structpb "google.golang.org/protobuf/types/known/structpb"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -39,15 +40,17 @@ type Card struct {
 	SubCategory *categoryv1.SubCategory `protobuf:"bytes,6,opt,name=sub_category,json=subCategory,proto3" json:"sub_category,omitempty"`
 	Author      *userv1.User            `protobuf:"bytes,7,opt,name=author,proto3" json:"author,omitempty"`
 	// Контент
-	Name          string                 `protobuf:"bytes,8,opt,name=name,proto3" json:"name,omitempty"`
-	Subtitle      string                 `protobuf:"bytes,9,opt,name=subtitle,proto3" json:"subtitle,omitempty"`
-	Description   string                 `protobuf:"bytes,10,opt,name=description,proto3" json:"description,omitempty"`
-	Label         string                 `protobuf:"bytes,11,opt,name=label,proto3" json:"label,omitempty"`
-	Gallery       []string               `protobuf:"bytes,12,rep,name=gallery,proto3" json:"gallery,omitempty"`
-	Tags          []*tagv1.Tag           `protobuf:"bytes,13,rep,name=tags,proto3" json:"tags,omitempty"`       // полные объекты тегов
-	Related       []*Card                `protobuf:"bytes,14,rep,name=related,proto3" json:"related,omitempty"` // связанные карточки
-	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,15,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	UpdatedAt     *timestamppb.Timestamp `protobuf:"bytes,16,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	Name        string                 `protobuf:"bytes,8,opt,name=name,proto3" json:"name,omitempty"`
+	Subtitle    string                 `protobuf:"bytes,9,opt,name=subtitle,proto3" json:"subtitle,omitempty"`
+	Description string                 `protobuf:"bytes,10,opt,name=description,proto3" json:"description,omitempty"`
+	Label       string                 `protobuf:"bytes,11,opt,name=label,proto3" json:"label,omitempty"`
+	Gallery     []string               `protobuf:"bytes,12,rep,name=gallery,proto3" json:"gallery,omitempty"`
+	Tags        []*tagv1.Tag           `protobuf:"bytes,13,rep,name=tags,proto3" json:"tags,omitempty"`       // полные объекты тегов
+	Related     []*Card                `protobuf:"bytes,14,rep,name=related,proto3" json:"related,omitempty"` // связанные карточки
+	CreatedAt   *timestamppb.Timestamp `protobuf:"bytes,15,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	UpdatedAt   *timestamppb.Timestamp `protobuf:"bytes,16,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	// Произвольные атрибуты (JSONB в БД)
+	Attributes    *structpb.Struct `protobuf:"bytes,17,opt,name=attributes,proto3" json:"attributes,omitempty"` // ← перенесено на свободный номер
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -194,6 +197,13 @@ func (x *Card) GetUpdatedAt() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *Card) GetAttributes() *structpb.Struct {
+	if x != nil {
+		return x.Attributes
+	}
+	return nil
+}
+
 type CreateCardRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	CategoryId    int32                  `protobuf:"varint,1,opt,name=category_id,json=categoryId,proto3" json:"category_id,omitempty"`
@@ -206,6 +216,7 @@ type CreateCardRequest struct {
 	Gallery       []string               `protobuf:"bytes,8,rep,name=gallery,proto3" json:"gallery,omitempty"`
 	TagIds        []int32                `protobuf:"varint,9,rep,packed,name=tag_ids,json=tagIds,proto3" json:"tag_ids,omitempty"`              // если теги — существующие
 	RelatedIds    []int32                `protobuf:"varint,11,rep,packed,name=related_ids,json=relatedIds,proto3" json:"related_ids,omitempty"` // id связанных карточек
+	Attributes    *structpb.Struct       `protobuf:"bytes,12,opt,name=attributes,proto3" json:"attributes,omitempty"`                           // ← добавлено
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -306,6 +317,13 @@ func (x *CreateCardRequest) GetTagIds() []int32 {
 func (x *CreateCardRequest) GetRelatedIds() []int32 {
 	if x != nil {
 		return x.RelatedIds
+	}
+	return nil
+}
+
+func (x *CreateCardRequest) GetAttributes() *structpb.Struct {
+	if x != nil {
+		return x.Attributes
 	}
 	return nil
 }
@@ -509,9 +527,11 @@ type UpdateCardRequest struct {
 	Description   *string                `protobuf:"bytes,7,opt,name=description,proto3,oneof" json:"description,omitempty"`
 	Label         *string                `protobuf:"bytes,8,opt,name=label,proto3,oneof" json:"label,omitempty"`
 	// семантика: пустой массив = очистить, отсутствие = не менять
-	Gallery       []string `protobuf:"bytes,9,rep,name=gallery,proto3" json:"gallery,omitempty"`
-	TagIds        []int32  `protobuf:"varint,10,rep,packed,name=tag_ids,json=tagIds,proto3" json:"tag_ids,omitempty"`
-	RelatedIds    []int32  `protobuf:"varint,11,rep,packed,name=related_ids,json=relatedIds,proto3" json:"related_ids,omitempty"`
+	Gallery    []string `protobuf:"bytes,9,rep,name=gallery,proto3" json:"gallery,omitempty"`
+	TagIds     []int32  `protobuf:"varint,10,rep,packed,name=tag_ids,json=tagIds,proto3" json:"tag_ids,omitempty"`
+	RelatedIds []int32  `protobuf:"varint,11,rep,packed,name=related_ids,json=relatedIds,proto3" json:"related_ids,omitempty"`
+	// nil = не менять, Struct{} = очистить, иначе — заменить целиком
+	Attributes    *structpb.Struct `protobuf:"bytes,12,opt,name=attributes,proto3,oneof" json:"attributes,omitempty"` // ← добавлено
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -623,6 +643,13 @@ func (x *UpdateCardRequest) GetRelatedIds() []int32 {
 	return nil
 }
 
+func (x *UpdateCardRequest) GetAttributes() *structpb.Struct {
+	if x != nil {
+		return x.Attributes
+	}
+	return nil
+}
+
 type DeleteCardRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            int32                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -672,8 +699,8 @@ var File_card_proto protoreflect.FileDescriptor
 const file_card_proto_rawDesc = "" +
 	"\n" +
 	"\n" +
-	"card.proto\x12\x04card\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\n" +
-	"user.proto\x1a\ttag.proto\x1a\x0ecategory.proto\"\xc6\x04\n" +
+	"card.proto\x12\x04card\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1cgoogle/protobuf/struct.proto\x1a\n" +
+	"user.proto\x1a\ttag.proto\x1a\x0ecategory.proto\"\xff\x04\n" +
 	"\x04Card\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x05R\x02id\x12\x1f\n" +
 	"\vcategory_id\x18\x02 \x01(\x05R\n" +
@@ -696,7 +723,10 @@ const file_card_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
 	"\n" +
-	"updated_at\x18\x10 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\xb5\x02\n" +
+	"updated_at\x18\x10 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x127\n" +
+	"\n" +
+	"attributes\x18\x11 \x01(\v2\x17.google.protobuf.StructR\n" +
+	"attributes\"\xee\x02\n" +
 	"\x11CreateCardRequest\x12\x1f\n" +
 	"\vcategory_id\x18\x01 \x01(\x05R\n" +
 	"categoryId\x12&\n" +
@@ -709,7 +739,10 @@ const file_card_proto_rawDesc = "" +
 	"\agallery\x18\b \x03(\tR\agallery\x12\x17\n" +
 	"\atag_ids\x18\t \x03(\x05R\x06tagIds\x12\x1f\n" +
 	"\vrelated_ids\x18\v \x03(\x05R\n" +
-	"relatedIds\" \n" +
+	"relatedIds\x127\n" +
+	"\n" +
+	"attributes\x18\f \x01(\v2\x17.google.protobuf.StructR\n" +
+	"attributes\" \n" +
 	"\x0eGetCardRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x05R\x02id\"\x9f\x02\n" +
 	"\x0fGetCardsRequest\x12\x12\n" +
@@ -729,7 +762,7 @@ const file_card_proto_rawDesc = "" +
 	"\x10GetCardsResponse\x12 \n" +
 	"\x05cards\x18\x01 \x03(\v2\n" +
 	".card.CardR\x05cards\x12\x14\n" +
-	"\x05total\x18\x02 \x01(\x05R\x05total\"\xca\x03\n" +
+	"\x05total\x18\x02 \x01(\x05R\x05total\"\x97\x04\n" +
 	"\x11UpdateCardRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x05R\x02id\x12$\n" +
 	"\vcategory_id\x18\x02 \x01(\x05H\x00R\n" +
@@ -744,7 +777,10 @@ const file_card_proto_rawDesc = "" +
 	"\atag_ids\x18\n" +
 	" \x03(\x05R\x06tagIds\x12\x1f\n" +
 	"\vrelated_ids\x18\v \x03(\x05R\n" +
-	"relatedIdsB\x0e\n" +
+	"relatedIds\x12<\n" +
+	"\n" +
+	"attributes\x18\f \x01(\v2\x17.google.protobuf.StructH\aR\n" +
+	"attributes\x88\x01\x01B\x0e\n" +
 	"\f_category_idB\x12\n" +
 	"\x10_sub_category_idB\f\n" +
 	"\n" +
@@ -752,7 +788,8 @@ const file_card_proto_rawDesc = "" +
 	"\x05_nameB\v\n" +
 	"\t_subtitleB\x0e\n" +
 	"\f_descriptionB\b\n" +
-	"\x06_label\"#\n" +
+	"\x06_labelB\r\n" +
+	"\v_attributes\"#\n" +
 	"\x11DeleteCardRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x05R\x02id2\x9a\x02\n" +
 	"\vCardService\x121\n" +
@@ -794,7 +831,8 @@ var file_card_proto_goTypes = []any{
 	(*userv1.User)(nil),            // 9: user.User
 	(*tagv1.Tag)(nil),              // 10: tag.Tag
 	(*timestamppb.Timestamp)(nil),  // 11: google.protobuf.Timestamp
-	(*emptypb.Empty)(nil),          // 12: google.protobuf.Empty
+	(*structpb.Struct)(nil),        // 12: google.protobuf.Struct
+	(*emptypb.Empty)(nil),          // 13: google.protobuf.Empty
 }
 var file_card_proto_depIdxs = []int32{
 	7,  // 0: card.Card.category:type_name -> category.Category
@@ -804,22 +842,25 @@ var file_card_proto_depIdxs = []int32{
 	0,  // 4: card.Card.related:type_name -> card.Card
 	11, // 5: card.Card.created_at:type_name -> google.protobuf.Timestamp
 	11, // 6: card.Card.updated_at:type_name -> google.protobuf.Timestamp
-	0,  // 7: card.GetCardsResponse.cards:type_name -> card.Card
-	1,  // 8: card.CardService.CreateCard:input_type -> card.CreateCardRequest
-	2,  // 9: card.CardService.GetCard:input_type -> card.GetCardRequest
-	3,  // 10: card.CardService.GetCards:input_type -> card.GetCardsRequest
-	5,  // 11: card.CardService.UpdateCard:input_type -> card.UpdateCardRequest
-	6,  // 12: card.CardService.DeleteCard:input_type -> card.DeleteCardRequest
-	0,  // 13: card.CardService.CreateCard:output_type -> card.Card
-	0,  // 14: card.CardService.GetCard:output_type -> card.Card
-	4,  // 15: card.CardService.GetCards:output_type -> card.GetCardsResponse
-	0,  // 16: card.CardService.UpdateCard:output_type -> card.Card
-	12, // 17: card.CardService.DeleteCard:output_type -> google.protobuf.Empty
-	13, // [13:18] is the sub-list for method output_type
-	8,  // [8:13] is the sub-list for method input_type
-	8,  // [8:8] is the sub-list for extension type_name
-	8,  // [8:8] is the sub-list for extension extendee
-	0,  // [0:8] is the sub-list for field type_name
+	12, // 7: card.Card.attributes:type_name -> google.protobuf.Struct
+	12, // 8: card.CreateCardRequest.attributes:type_name -> google.protobuf.Struct
+	0,  // 9: card.GetCardsResponse.cards:type_name -> card.Card
+	12, // 10: card.UpdateCardRequest.attributes:type_name -> google.protobuf.Struct
+	1,  // 11: card.CardService.CreateCard:input_type -> card.CreateCardRequest
+	2,  // 12: card.CardService.GetCard:input_type -> card.GetCardRequest
+	3,  // 13: card.CardService.GetCards:input_type -> card.GetCardsRequest
+	5,  // 14: card.CardService.UpdateCard:input_type -> card.UpdateCardRequest
+	6,  // 15: card.CardService.DeleteCard:input_type -> card.DeleteCardRequest
+	0,  // 16: card.CardService.CreateCard:output_type -> card.Card
+	0,  // 17: card.CardService.GetCard:output_type -> card.Card
+	4,  // 18: card.CardService.GetCards:output_type -> card.GetCardsResponse
+	0,  // 19: card.CardService.UpdateCard:output_type -> card.Card
+	13, // 20: card.CardService.DeleteCard:output_type -> google.protobuf.Empty
+	16, // [16:21] is the sub-list for method output_type
+	11, // [11:16] is the sub-list for method input_type
+	11, // [11:11] is the sub-list for extension type_name
+	11, // [11:11] is the sub-list for extension extendee
+	0,  // [0:11] is the sub-list for field type_name
 }
 
 func init() { file_card_proto_init() }
