@@ -43,37 +43,29 @@ func (s *AuthServer) Registration(ctx context.Context, req *auth.RegistrationReq
 
 	hash, err := bcrypt.GenerateFromPassword([]byte(req.GetPassword()), bcrypt.DefaultCost)
 	if err != nil {
-		return nil, status.Error(codes.Internal, "hash password")
+		return nil, returnError(err)
 	}
 
 	u, err := s.userRepo.CreateUser(ctx, req.GetName(), req.GetEmail(), string(hash))
 	if err != nil {
-		switch {
-		case errors.Is(err, repository.ErrAlreadyExists):
-			return nil, status.Error(codes.AlreadyExists, "email already taken")
-		case errors.Is(err, repository.ErrReqNil),
-			errors.Is(err, repository.ErrRequired):
-			return nil, status.Error(codes.InvalidArgument, err.Error())
-		default:
-			return nil, status.Error(codes.Internal, "create user")
-		}
+		return nil, returnError(err)
 	}
 
-	accessToken, err := authpkg.GenerateAccessToken(u.Id)
+	accessToken, err := authpkg.GenerateAccessToken(u)
 	if err != nil {
-		return nil, status.Error(codes.Internal, "generate token")
+		return nil, returnError(err)
 	}
 
 	rawRefresh, err := authpkg.GenerateRefreshToken()
 	if err != nil {
-		return nil, status.Error(codes.Internal, "generate refresh token")
+		return nil, returnError(err)
 	}
 
 	family := uuid.NewString()
 	expiresAt := time.Now().Add(30 * 24 * time.Hour)
 
 	if _, err := s.refreshRepo.Create(ctx, u.Id, authpkg.HashToken(rawRefresh), family, expiresAt); err != nil {
-		return nil, status.Error(codes.Internal, "create refresh token")
+		return nil, returnError(err)
 	}
 
 	return &auth.AuthResponse{
@@ -85,36 +77,36 @@ func (s *AuthServer) Registration(ctx context.Context, req *auth.RegistrationReq
 
 func (s *AuthServer) Auth(ctx context.Context, req *auth.AuthRequest) (*auth.AuthResponse, error) {
 	if req.GetEmail() == "" || req.GetPassword() == "" {
-		return nil, status.Error(codes.InvalidArgument, "email and password required")
+		return nil, returnError(repository.NotFoundf("psw or email"))
 	}
 
 	u, err := s.userRepo.GetUserByEmail(ctx, req.GetEmail())
 	if err != nil {
 		if errors.Is(err, repository.ErrNotFound) {
-			return nil, status.Error(codes.Unauthenticated, "invalid credentials")
+			return nil, returnError(err)
 		}
-		return nil, status.Error(codes.Internal, "auth")
+		return nil, returnError(err)
 	}
 
 	if err := bcrypt.CompareHashAndPassword([]byte(u.PasswordHash), []byte(req.GetPassword())); err != nil {
-		return nil, status.Error(codes.Unauthenticated, "invalid credentials")
+		return nil, returnError(err)
 	}
 
-	accessToken, err := authpkg.GenerateAccessToken(u.Id)
+	accessToken, err := authpkg.GenerateAccessToken(u)
 	if err != nil {
-		return nil, status.Error(codes.Internal, "generate access token")
+		return nil, returnError(err)
 	}
 
 	rawRefresh, err := authpkg.GenerateRefreshToken()
 	if err != nil {
-		return nil, status.Error(codes.Internal, "generate refresh token")
+		return nil, returnError(err)
 	}
 
 	family := uuid.NewString()
 	expiresAt := time.Now().Add(30 * 24 * time.Hour)
 
 	if _, err := s.refreshRepo.Create(ctx, u.Id, authpkg.HashToken(rawRefresh), family, expiresAt); err != nil {
-		return nil, status.Error(codes.Internal, "create refresh token")
+		return nil, returnError(err)
 	}
 
 	return &auth.AuthResponse{
@@ -127,37 +119,37 @@ func (s *AuthServer) Auth(ctx context.Context, req *auth.AuthRequest) (*auth.Aut
 func (s *AuthServer) Refresh(ctx context.Context, req *auth.RefreshRequest) (*auth.AuthResponse, error) {
 	raw := req.GetRefreshToken()
 	if raw == "" {
-		return nil, status.Error(codes.InvalidArgument, "refresh token required")
+		return nil, returnError(repository.NotFoundf("ref token"))
 	}
 
 	hash := authpkg.HashToken(raw)
 	stored, err := s.refreshRepo.FindByHash(ctx, hash)
 	if err != nil {
 		if errors.Is(err, repository.ErrNotFound) {
-			return nil, status.Error(codes.Unauthenticated, "invalid refresh token")
+			return nil, returnError(err)
 		}
-		return nil, status.Error(codes.Internal, "find refresh token")
+		return nil, returnError(err)
 	}
 
 	if stored.RevokedAt != nil {
 		_ = s.refreshRepo.RevokeFamily(ctx, stored.Family)
-		return nil, status.Error(codes.Unauthenticated, "refresh token reused")
+		return nil, returnError(err)
 	}
 	if time.Now().After(stored.ExpiresAt) {
-		return nil, status.Error(codes.Unauthenticated, "refresh token expired")
+		return nil, returnError(err)
 	}
 
 	u, err := s.userRepo.GetUser(ctx, stored.UserId)
 	if err != nil {
 		if errors.Is(err, repository.ErrNotFound) {
-			return nil, status.Error(codes.Unauthenticated, "user not found")
+			return nil, returnError(err)
 		}
-		return nil, status.Error(codes.Internal, "load user")
+		return nil, returnError(err)
 	}
 
 	rawNew, err := authpkg.GenerateRefreshToken()
 	if err != nil {
-		return nil, status.Error(codes.Internal, "generate refresh token")
+		return nil, returnError(err)
 	}
 	newHash := authpkg.HashToken(rawNew)
 	newExpires := time.Now().Add(30 * 24 * time.Hour)
@@ -165,14 +157,14 @@ func (s *AuthServer) Refresh(ctx context.Context, req *auth.RefreshRequest) (*au
 	if _, err := s.refreshRepo.Rotate(ctx, stored.Id, newHash, stored.Family, newExpires); err != nil {
 		if errors.Is(err, repository.ErrRefreshTokenAlreadyRevoked) {
 			_ = s.refreshRepo.RevokeFamily(ctx, stored.Family)
-			return nil, status.Error(codes.Unauthenticated, "refresh token reused")
+			return nil, returnError(err)
 		}
-		return nil, status.Error(codes.Internal, "rotate refresh token")
+		return nil, returnError(err)
 	}
 
-	accessToken, err := authpkg.GenerateAccessToken(u.Id)
+	accessToken, err := authpkg.GenerateAccessToken(u)
 	if err != nil {
-		return nil, status.Error(codes.Internal, "generate access token")
+		return nil, returnError(err)
 	}
 
 	return &auth.AuthResponse{
@@ -197,7 +189,7 @@ func (s *AuthServer) Logout(ctx context.Context, req *auth.LogoutRequest) (*empt
 
 func (s *AuthServer) ResetPassword(ctx context.Context, req *auth.ResetPasswordRequest) (*emptypb.Empty, error) {
 	if req.GetEmail() == "" {
-		return nil, status.Error(codes.InvalidArgument, "email required")
+		return nil, returnError(repository.NotFoundf("email"))
 	}
 
 	if _, err := s.userRepo.GetUserByEmail(ctx, req.GetEmail()); err == nil {
@@ -213,37 +205,37 @@ func (s *AuthServer) ChangePassword(ctx context.Context, req *auth.ChangePasswor
 		return nil, err
 	}
 	if len(req.GetPassword()) < 8 {
-		return nil, status.Error(codes.InvalidArgument, "password must be at least 8 chars")
+		return nil, returnError(err)
 	}
 
 	u, err := s.userRepo.GetUser(ctx, userID)
 	if err != nil {
 		if errors.Is(err, repository.ErrNotFound) {
-			return nil, status.Error(codes.Unauthenticated, "user not found")
+			return nil, returnError(err)
 		}
-		return nil, status.Error(codes.Internal, "load user")
+		return nil, returnError(err)
 	}
 
 	if req.GetPassword() != "" {
 		if err := bcrypt.CompareHashAndPassword([]byte(u.PasswordHash), []byte(req.GetPassword())); err != nil {
-			return nil, status.Error(codes.Unauthenticated, "invalid old password")
+			return nil, returnError(err)
 		}
 	}
 
 	hash, err := bcrypt.GenerateFromPassword([]byte(req.GetPassword()), bcrypt.DefaultCost)
 	if err != nil {
-		return nil, status.Error(codes.Internal, "hash password")
+		return nil, returnError(err)
 	}
 
 	if err := s.repo.UpdatePasswordHash(ctx, userID, string(hash)); err != nil {
 		switch {
 		case errors.Is(err, repository.ErrNotFound):
-			return nil, status.Error(codes.NotFound, "user not found")
+			return nil, returnError(err)
 		case errors.Is(err, repository.ErrRequired),
 			errors.Is(err, repository.ErrReqNil):
-			return nil, status.Error(codes.InvalidArgument, err.Error())
+			return nil, returnError(err)
 		default:
-			return nil, status.Error(codes.Internal, "update password")
+			return nil, returnError(err)
 		}
 	}
 

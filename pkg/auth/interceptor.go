@@ -2,6 +2,7 @@ package auth
 
 import (
 	"context"
+	"fmt"
 	"strings"
 
 	"google.golang.org/grpc"
@@ -40,6 +41,7 @@ func UnaryAuthInterceptor(
 
 	tokenStr := strings.TrimPrefix(tokens[0], "Bearer ")
 	claims, err := ParseToken(tokenStr)
+	fmt.Println(tokenStr)
 	if err != nil {
 		return nil, status.Error(codes.Unauthenticated, "invalid token")
 	}

@@ -23,7 +23,7 @@ func NewCategoryServer(repo repository.CategoryRepository) *CategoryServer {
 
 func (s *CategoryServer) CreateCategory(ctx context.Context, req *category.CreateCategoryRequest) (*category.Category, error) {
 	if req.GetName() == "" {
-		return nil, status.Error(codes.InvalidArgument, "name is required")
+		return nil, returnError(repository.NotFoundf("name"))
 	}
 	out, err := s.repo.CreateCategory(ctx, req)
 	if err != nil {
@@ -50,7 +50,7 @@ func (s *CategoryServer) DeleteCategory(ctx context.Context, req *category.Delet
 
 func (s *CategoryServer) CreateSubCategory(ctx context.Context, req *category.CreateSubCategoryRequest) (*category.SubCategory, error) {
 	if req.GetName() == "" || req.GetCategoryId() == 0 {
-		return nil, status.Error(codes.InvalidArgument, "name and category_id are required")
+		return nil, returnError(repository.NotFoundf("name or category"))
 	}
 	out, err := s.repo.CreateSubCategory(ctx, req)
 	if err != nil {

@@ -88,14 +88,7 @@ func (s *UserServer) GetUser(ctx context.Context, req *user.GetUserRequest) (*us
 func (s *UserServer) GetUsers(ctx context.Context, req *user.GetUsersRequest) (*user.GetUsersResponse, error) {
 	rows, total, err := s.repo.GetUsers(ctx, req)
 	if err != nil {
-		switch {
-		case errors.Is(err, repository.ErrReqNil),
-			errors.Is(err, repository.ErrRequired),
-			errors.Is(err, repository.ErrInvalidPagination):
-			return nil, status.Error(codes.InvalidArgument, err.Error())
-		default:
-			return nil, status.Error(codes.Internal, "list users")
-		}
+		return nil, returnError(err)
 	}
 
 	out := make([]*user.PublicUser, 0, len(rows))

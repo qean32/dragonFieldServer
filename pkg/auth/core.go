@@ -3,6 +3,7 @@ package auth
 import (
 	"crypto/rand"
 	"crypto/sha256"
+	"dragonfieldserver/pkg/model"
 	"encoding/hex"
 	"fmt"
 	"time"
@@ -13,13 +14,17 @@ import (
 var secret = []byte("your-32-byte-secret-here")
 
 type Claims struct {
-	UserId int `json:"user_id"`
+	UserId int    `json:"user_id"`
+	Role   string `json:"role"`
+	Name   string `json:"name"`
 	jwt.RegisteredClaims
 }
 
-func GenerateAccessToken(UserId int) (string, error) {
+func GenerateAccessToken(user *model.User) (string, error) {
 	claims := Claims{
-		UserId: UserId,
+		UserId: user.Id,
+		Role:   user.Role,
+		Name:   user.Name,
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(15 * time.Minute)),
 			IssuedAt:  jwt.NewNumericDate(time.Now()),
