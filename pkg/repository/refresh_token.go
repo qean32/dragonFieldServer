@@ -5,8 +5,9 @@ import (
 	"errors"
 	"time"
 
-	"dragonfieldserver/pkg/model"
 	"gorm.io/gorm"
+
+	"dragonfieldserver/pkg/model"
 )
 
 type RefreshTokenRepository interface {
@@ -17,8 +18,6 @@ type RefreshTokenRepository interface {
 	Rotate(ctx context.Context, oldId int, newHash, newFamily string, newExpiresAt time.Time) (*model.RefreshToken, error)
 }
 
-var ErrRefreshTokenNotFound = errors.New("refresh token not found")
-
 type refreshTokenRepository struct {
 	db *gorm.DB
 }
@@ -27,7 +26,22 @@ func NewRefreshTokenRepository(db *gorm.DB) RefreshTokenRepository {
 	return &refreshTokenRepository{db: db}
 }
 
+var _ RefreshTokenRepository = (*refreshTokenRepository)(nil)
+
 func (r *refreshTokenRepository) Create(ctx context.Context, userId int, tokenHash, family string, expiresAt time.Time) (*model.RefreshToken, error) {
+	if userId == 0 {
+		return nil, Requiredf("user_id")
+	}
+	if tokenHash == "" {
+		return nil, Requiredf("token_hash")
+	}
+	if family == "" {
+		return nil, Requiredf("family")
+	}
+	if expiresAt.IsZero() {
+		return nil, Requiredf("expires_at")
+	}
+
 	t := &model.RefreshToken{
 		UserId:    userId,
 		TokenHash: tokenHash,
@@ -35,52 +49,112 @@ func (r *refreshTokenRepository) Create(ctx context.Context, userId int, tokenHa
 		ExpiresAt: expiresAt,
 	}
 	if err := r.db.WithContext(ctx).Create(t).Error; err != nil {
-		return nil, err
+		return nil, Wrap(err, "create refresh token")
 	}
 	return t, nil
 }
 
 func (r *refreshTokenRepository) FindByHash(ctx context.Context, hash string) (*model.RefreshToken, error) {
+	if hash == "" {
+		return nil, Requiredf("hash")
+	}
+
 	var t model.RefreshToken
 	err := r.db.WithContext(ctx).Where("token_hash = ?", hash).First(&t).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return nil, ErrRefreshTokenNotFound
+		return nil, NotFoundf("refresh token")
 	}
-	return &t, err
+	if err != nil {
+		return nil, Wrap(err, "find refresh token by hash")
+	}
+	return &t, nil
 }
 
 func (r *refreshTokenRepository) Revoke(ctx context.Context, id int) error {
-	now := time.Now()
-	return r.db.WithContext(ctx).Model(&model.RefreshToken{}).
-		Where("id = ?", id).
-		Update("revoked_at", now).Error
+	if id == 0 {
+		return Requiredf("id")
+	}
+
+	res := r.db.WithContext(ctx).Model(&model.RefreshToken{}).
+		Where("id = ? AND revoked_at IS NULL", id).
+		Update("revoked_at", time.Now())
+	if res.Error != nil {
+		return Wrap(res.Error, "revoke refresh token %d", id)
+	}
+	if res.RowsAffected == 0 {
+		return NotFoundf("active refresh token %d", id)
+	}
+	return nil
 }
 
 func (r *refreshTokenRepository) RevokeFamily(ctx context.Context, family string) error {
-	now := time.Now()
-	return r.db.WithContext(ctx).Model(&model.RefreshToken{}).
+	if family == "" {
+		return Requiredf("family")
+	}
+
+	res := r.db.WithContext(ctx).Model(&model.RefreshToken{}).
 		Where("family = ? AND revoked_at IS NULL", family).
-		Update("revoked_at", now).Error
+		Update("revoked_at", time.Now())
+	if res.Error != nil {
+		return Wrap(res.Error, "revoke refresh token family %q", family)
+	}
+	return nil
 }
 
-// Rotate атомарно отзывает старый токен и создаёт новый.
 func (r *refreshTokenRepository) Rotate(ctx context.Context, oldId int, newHash, newFamily string, newExpiresAt time.Time) (*model.RefreshToken, error) {
+	if oldId == 0 {
+		return nil, Requiredf("old_id")
+	}
+	if newHash == "" {
+		return nil, Requiredf("new_hash")
+	}
+	if newFamily == "" {
+		return nil, Requiredf("new_family")
+	}
+	if newExpiresAt.IsZero() {
+		return nil, Requiredf("new_expires_at")
+	}
+
 	var created *model.RefreshToken
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		// отзываем старый
-		if err := tx.Model(&model.RefreshToken{}).
-			Where("id = ? AND revoked_at IS NULL", oldId).
-			Update("revoked_at", time.Now()).Error; err != nil {
-			return err
+		var old model.RefreshToken
+		if err := tx.First(&old, oldId).Error; err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return NotFoundf("refresh token %d", oldId)
+			}
+			return Wrap(err, "load refresh token %d", oldId)
 		}
-		// создаём новый в той же семье
+
+		if old.RevokedAt != nil {
+			return ErrRefreshTokenAlreadyRevoked
+		}
+		if old.ExpiresAt.Before(time.Now()) {
+			return NotFoundf("active refresh token %d", oldId)
+		}
+
+		res := tx.Model(&model.RefreshToken{}).
+			Where("id = ? AND revoked_at IS NULL", oldId).
+			Update("revoked_at", time.Now())
+		if res.Error != nil {
+			return Wrap(res.Error, "revoke refresh token %d", oldId)
+		}
+		if res.RowsAffected == 0 {
+			return ErrRefreshTokenAlreadyRevoked
+		}
+
 		created = &model.RefreshToken{
-			UserId:    0, // заполним ниже, если нужно
+			UserId:    old.UserId,
 			TokenHash: newHash,
 			Family:    newFamily,
 			ExpiresAt: newExpiresAt,
 		}
-		return tx.Create(created).Error
+		if err := tx.Create(created).Error; err != nil {
+			return Wrap(err, "create rotated refresh token")
+		}
+		return nil
 	})
-	return created, err
+	if err != nil {
+		return nil, err
+	}
+	return created, nil
 }

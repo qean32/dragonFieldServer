@@ -36,7 +36,7 @@ func (s *UserServer) UpdateUser(ctx context.Context, req *user.UpdateUserRequest
 	if req.Name == nil && req.Email == nil && req.Bio == nil {
 		u, err := s.repo.GetUser(ctx, userID)
 		if err != nil {
-			if errors.Is(err, repository.ErrUserNotFound) {
+			if errors.Is(err, repository.ErrNotFound) {
 				return nil, status.Error(codes.NotFound, "user not found")
 			}
 			return nil, status.Error(codes.Internal, "load user")
@@ -50,13 +50,17 @@ func (s *UserServer) UpdateUser(ctx context.Context, req *user.UpdateUserRequest
 
 	u, err := s.repo.UpdateUser(ctx, userID, req.Name, req.Email, req.Bio)
 	if err != nil {
-		if errors.Is(err, repository.ErrUserNotFound) {
+		switch {
+		case errors.Is(err, repository.ErrNotFound):
 			return nil, status.Error(codes.NotFound, "user not found")
-		}
-		if isDuplicate(err) {
+		case errors.Is(err, repository.ErrAlreadyExists):
 			return nil, status.Error(codes.AlreadyExists, "email already taken")
+		case errors.Is(err, repository.ErrRequired),
+			errors.Is(err, repository.ErrReqNil):
+			return nil, status.Error(codes.InvalidArgument, err.Error())
+		default:
+			return nil, status.Error(codes.Internal, "update user")
 		}
-		return nil, status.Error(codes.Internal, "update user")
 	}
 
 	return userToProto(u), nil
@@ -68,10 +72,15 @@ func (s *UserServer) GetUser(ctx context.Context, req *user.GetUserRequest) (*us
 	}
 	u, err := s.repo.GetUser(ctx, int(req.GetId()))
 	if err != nil {
-		if errors.Is(err, repository.ErrUserNotFound) {
+		switch {
+		case errors.Is(err, repository.ErrNotFound):
 			return nil, status.Error(codes.NotFound, "user not found")
+		case errors.Is(err, repository.ErrRequired),
+			errors.Is(err, repository.ErrReqNil):
+			return nil, status.Error(codes.InvalidArgument, err.Error())
+		default:
+			return nil, status.Error(codes.Internal, "load user")
 		}
-		return nil, status.Error(codes.Internal, "load user")
 	}
 	return userToPublicProto(u), nil
 }
@@ -79,7 +88,14 @@ func (s *UserServer) GetUser(ctx context.Context, req *user.GetUserRequest) (*us
 func (s *UserServer) GetUsers(ctx context.Context, req *user.GetUsersRequest) (*user.GetUsersResponse, error) {
 	rows, total, err := s.repo.GetUsers(ctx, req)
 	if err != nil {
-		return nil, status.Error(codes.Internal, "list users")
+		switch {
+		case errors.Is(err, repository.ErrReqNil),
+			errors.Is(err, repository.ErrRequired),
+			errors.Is(err, repository.ErrInvalidPagination):
+			return nil, status.Error(codes.InvalidArgument, err.Error())
+		default:
+			return nil, status.Error(codes.Internal, "list users")
+		}
 	}
 
 	out := make([]*user.PublicUser, 0, len(rows))
@@ -91,10 +107,6 @@ func (s *UserServer) GetUsers(ctx context.Context, req *user.GetUsersRequest) (*
 		Users: out,
 		Total: int32(total),
 	}, nil
-}
-
-func isDuplicate(err error) bool {
-	return err != nil && strings.Contains(err.Error(), "duplicated")
 }
 
 func userIDFromContext(ctx context.Context) (int, error) {

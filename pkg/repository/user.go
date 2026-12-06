@@ -3,7 +3,6 @@ package repository
 import (
 	"context"
 	"errors"
-	"fmt"
 
 	"gorm.io/gorm"
 
@@ -30,18 +29,32 @@ func NewUserRepository(db *gorm.DB) UserRepository {
 var _ UserRepository = (*userRepository)(nil)
 
 func (r *userRepository) GetUserByEmail(ctx context.Context, email string) (*model.User, error) {
+	if email == "" {
+		return nil, Requiredf("email")
+	}
+
 	var m model.User
 	err := r.db.WithContext(ctx).Where("email = ?", email).First(&m).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return nil, ErrUserNotFound
+		return nil, NotFoundf("user with email %q", email)
 	}
 	if err != nil {
-		return nil, fmt.Errorf("get user by email: %w", err)
+		return nil, Wrap(err, "get user by email")
 	}
 	return &m, nil
 }
 
 func (r *userRepository) CreateUser(ctx context.Context, name, email, passwordHash string) (*model.User, error) {
+	if name == "" {
+		return nil, Requiredf("name")
+	}
+	if email == "" {
+		return nil, Requiredf("email")
+	}
+	if passwordHash == "" {
+		return nil, Requiredf("password_hash")
+	}
+
 	m := &model.User{
 		Name:         name,
 		Email:        email,
@@ -49,28 +62,32 @@ func (r *userRepository) CreateUser(ctx context.Context, name, email, passwordHa
 	}
 	if err := r.db.WithContext(ctx).Create(m).Error; err != nil {
 		if errors.Is(err, gorm.ErrDuplicatedKey) {
-			return nil, fmt.Errorf("user with email %q already exists: %w", email, err)
+			return nil, AlreadyExistsf("user with email %q", email)
 		}
-		return nil, fmt.Errorf("create user: %w", err)
+		return nil, Wrap(err, "create user")
 	}
 	return m, nil
 }
 
 func (r *userRepository) GetUser(ctx context.Context, id int) (*model.User, error) {
+	if id == 0 {
+		return nil, Requiredf("id")
+	}
+
 	var m model.User
 	err := r.db.WithContext(ctx).First(&m, id).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return nil, ErrUserNotFound
+		return nil, NotFoundf("user %d", id)
 	}
 	if err != nil {
-		return nil, fmt.Errorf("get user %d: %w", id, err)
+		return nil, Wrap(err, "get user %d", id)
 	}
 	return &m, nil
 }
 
 func (r *userRepository) GetUsers(ctx context.Context, req *user.GetUsersRequest) ([]model.User, int64, error) {
 	if req == nil {
-		return nil, 0, errors.New("request is nil")
+		return nil, 0, ErrReqNil
 	}
 
 	skip := int(req.GetSkip())
@@ -78,8 +95,11 @@ func (r *userRepository) GetUsers(ctx context.Context, req *user.GetUsersRequest
 		skip = 0
 	}
 	take := int(req.GetTake())
-	if take <= 0 || take > 100 {
+	if take <= 0 {
 		take = 20
+	}
+	if take > 100 {
+		take = 100
 	}
 
 	q := r.db.WithContext(ctx).Model(&model.User{})
@@ -90,7 +110,7 @@ func (r *userRepository) GetUsers(ctx context.Context, req *user.GetUsersRequest
 
 	var total int64
 	if err := q.Count(&total).Error; err != nil {
-		return nil, 0, fmt.Errorf("count users: %w", err)
+		return nil, 0, Wrap(err, "count users")
 	}
 
 	var rows []model.User
@@ -98,13 +118,17 @@ func (r *userRepository) GetUsers(ctx context.Context, req *user.GetUsersRequest
 		Offset(skip).
 		Limit(take).
 		Find(&rows).Error; err != nil {
-		return nil, 0, fmt.Errorf("list users: %w", err)
+		return nil, 0, Wrap(err, "list users")
 	}
 
 	return rows, total, nil
 }
 
 func (r *userRepository) UpdateUser(ctx context.Context, id int, name, email, bio *string) (*model.User, error) {
+	if id == 0 {
+		return nil, Requiredf("id")
+	}
+
 	updates := map[string]any{}
 	if name != nil {
 		updates["name"] = *name
@@ -123,18 +147,21 @@ func (r *userRepository) UpdateUser(ctx context.Context, id int, name, email, bi
 			Updates(updates)
 		if res.Error != nil {
 			if errors.Is(res.Error, gorm.ErrDuplicatedKey) {
-				return nil, fmt.Errorf("email already taken: %w", res.Error)
+				return nil, AlreadyExistsf("user with email %q", *email)
 			}
-			return nil, fmt.Errorf("update user %d: %w", id, res.Error)
+			return nil, Wrap(res.Error, "update user %d", id)
+		}
+		if res.RowsAffected == 0 {
+			return nil, NotFoundf("user %d", id)
 		}
 	}
 
 	var m model.User
 	if err := r.db.WithContext(ctx).First(&m, id).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, ErrUserNotFound
+			return nil, NotFoundf("user %d", id)
 		}
-		return nil, fmt.Errorf("reload user %d: %w", id, err)
+		return nil, Wrap(err, "reload user %d", id)
 	}
 	return &m, nil
 }

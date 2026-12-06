@@ -69,7 +69,7 @@ type User struct {
 	Bio   string `json:"bio"   gorm:"type:text"`
 	Role  string `json:"role"  gorm:"not null;size:32;default:user;index"`
 
-	ResetToken *string `json:"-"         gorm:"not null;uniqueIndex;size:64"`
+	ResetToken *string `json:"-" gorm:"uniqueIndex;size:64"`
 
 	PasswordHash  string         `json:"-" gorm:"not null;size:255"`
 	RefreshTokens []RefreshToken `json:"-" gorm:"foreignKey:UserId"`

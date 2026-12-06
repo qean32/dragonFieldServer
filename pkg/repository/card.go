@@ -3,7 +3,6 @@ package repository
 import (
 	"context"
 	"errors"
-	"fmt"
 
 	"google.golang.org/protobuf/types/known/emptypb"
 	"google.golang.org/protobuf/types/known/structpb"
@@ -23,8 +22,6 @@ type CardRepository interface {
 	DeleteCard(context.Context, *card.DeleteCardRequest) (*emptypb.Empty, error)
 }
 
-var ErrCardNotFound = errors.New("card not found")
-
 type cardRepository struct {
 	db *gorm.DB
 }
@@ -37,15 +34,17 @@ var _ CardRepository = (*cardRepository)(nil)
 
 func (r *cardRepository) CreateCard(ctx context.Context, req *card.CreateCardRequest) (*card.Card, error) {
 	if req == nil {
-		return nil, errors.New("request is nil")
+		return nil, ErrReqNil
 	}
+
 	attrs, err := structToMap(req.GetAttributes())
 	if err != nil {
-		return nil, fmt.Errorf("attributes: %w", err)
+		return nil, Wrap(err, "attributes")
 	}
+
 	userId, err := authpkg.UserIdFromContext(ctx)
 	if err != nil {
-		return nil, err
+		return nil, Unauthorizedf("user id from context")
 	}
 
 	m := &model.Card{
@@ -62,18 +61,24 @@ func (r *cardRepository) CreateCard(ctx context.Context, req *card.CreateCardReq
 
 	if ids := req.GetTagIds(); len(ids) > 0 {
 		if err := r.db.WithContext(ctx).Find(&m.Tags, ids).Error; err != nil {
-			return nil, fmt.Errorf("load tags: %w", err)
+			return nil, Wrap(err, "load tags")
+		}
+		if len(m.Tags) != len(ids) {
+			return nil, ErrTagsNotFound
 		}
 	}
 
 	if ids := req.GetRelatedIds(); len(ids) > 0 {
 		if err := r.db.WithContext(ctx).Find(&m.Related, ids).Error; err != nil {
-			return nil, fmt.Errorf("load related: %w", err)
+			return nil, Wrap(err, "load related")
+		}
+		if len(m.Related) != len(ids) {
+			return nil, ErrRelatedNotFound
 		}
 	}
 
 	if err := r.db.WithContext(ctx).Create(m).Error; err != nil {
-		return nil, fmt.Errorf("create card: %w", err)
+		return nil, Wrap(err, "create card")
 	}
 
 	return r.reload(ctx, m.Id)
@@ -81,25 +86,28 @@ func (r *cardRepository) CreateCard(ctx context.Context, req *card.CreateCardReq
 
 func (r *cardRepository) GetCard(ctx context.Context, req *card.GetCardRequest) (*card.Card, error) {
 	if req == nil {
-		return nil, errors.New("request is nil")
+		return nil, ErrReqNil
+	}
+	if req.GetId() == 0 {
+		return nil, Requiredf("id")
 	}
 
 	var m model.Card
 	err := r.preload(r.db.WithContext(ctx)).
 		First(&m, req.GetId()).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return nil, ErrCardNotFound
+		return nil, NotFoundf("card %d", req.GetId())
 	}
 	if err != nil {
-		return nil, fmt.Errorf("get card %d: %w", req.GetId(), err)
+		return nil, Wrap(err, "get card %d", req.GetId())
 	}
 
-	return cardToProto(&m), nil
+	return cardToProto(&m)
 }
 
 func (r *cardRepository) GetCards(ctx context.Context, req *card.GetCardsRequest) (*card.GetCardsResponse, error) {
 	if req == nil {
-		return nil, errors.New("request is nil")
+		return nil, ErrReqNil
 	}
 
 	skip := int(req.GetSkip())
@@ -107,8 +115,11 @@ func (r *cardRepository) GetCards(ctx context.Context, req *card.GetCardsRequest
 		skip = 0
 	}
 	take := int(req.GetTake())
-	if take <= 0 || take > 100 {
+	if take <= 0 {
 		take = 20
+	}
+	if take > 100 {
+		take = 100
 	}
 
 	q := r.db.WithContext(ctx).Model(&model.Card{})
@@ -136,7 +147,7 @@ func (r *cardRepository) GetCards(ctx context.Context, req *card.GetCardsRequest
 
 	var total int64
 	if err := q.Count(&total).Error; err != nil {
-		return nil, fmt.Errorf("count cards: %w", err)
+		return nil, Wrap(err, "count cards")
 	}
 
 	var rows []model.Card
@@ -145,12 +156,16 @@ func (r *cardRepository) GetCards(ctx context.Context, req *card.GetCardsRequest
 		Offset(skip).
 		Limit(take).
 		Find(&rows).Error; err != nil {
-		return nil, fmt.Errorf("list cards: %w", err)
+		return nil, Wrap(err, "list cards")
 	}
 
 	out := make([]*card.Card, 0, len(rows))
 	for i := range rows {
-		out = append(out, cardToProto(&rows[i]))
+		c, err := cardToProto(&rows[i])
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, c)
 	}
 
 	return &card.GetCardsResponse{
@@ -161,10 +176,10 @@ func (r *cardRepository) GetCards(ctx context.Context, req *card.GetCardsRequest
 
 func (r *cardRepository) UpdateCard(ctx context.Context, req *card.UpdateCardRequest) (*card.Card, error) {
 	if req == nil {
-		return nil, errors.New("request is nil")
+		return nil, ErrReqNil
 	}
 	if req.GetId() == 0 {
-		return nil, errors.New("card id is required")
+		return nil, Requiredf("id")
 	}
 
 	updates := map[string]any{}
@@ -192,7 +207,7 @@ func (r *cardRepository) UpdateCard(ctx context.Context, req *card.UpdateCardReq
 	if req.Attributes != nil {
 		attrs, err := structToMap(req.Attributes)
 		if err != nil {
-			return nil, fmt.Errorf("attributes: %w", err)
+			return nil, Wrap(err, "attributes")
 		}
 		updates["attributes"] = attrs
 	}
@@ -203,7 +218,10 @@ func (r *cardRepository) UpdateCard(ctx context.Context, req *card.UpdateCardReq
 			Where("id = ?", req.GetId()).
 			Updates(updates)
 		if res.Error != nil {
-			return nil, fmt.Errorf("update card %d: %w", req.GetId(), res.Error)
+			return nil, Wrap(res.Error, "update card %d", req.GetId())
+		}
+		if res.RowsAffected == 0 {
+			return nil, NotFoundf("card %d", req.GetId())
 		}
 	}
 
@@ -211,26 +229,37 @@ func (r *cardRepository) UpdateCard(ctx context.Context, req *card.UpdateCardReq
 		var tags []model.Tag
 		if len(req.GetTagIds()) > 0 {
 			if err := r.db.WithContext(ctx).Find(&tags, req.GetTagIds()).Error; err != nil {
-				return nil, fmt.Errorf("load tags: %w", err)
+				return nil, Wrap(err, "load tags")
+			}
+			if len(tags) != len(req.GetTagIds()) {
+				return nil, ErrTagsNotFound
 			}
 		}
 		if err := r.db.WithContext(ctx).
 			Model(&model.Card{IdType: model.IdType{Id: int(req.GetId())}}).
 			Association("Tags").Replace(tags); err != nil {
-			return nil, fmt.Errorf("replace tags: %w", err)
+			return nil, Wrap(err, "replace tags")
 		}
 	}
 	if req.RelatedIds != nil {
 		var related []model.Card
 		if len(req.GetRelatedIds()) > 0 {
 			if err := r.db.WithContext(ctx).Find(&related, req.GetRelatedIds()).Error; err != nil {
-				return nil, fmt.Errorf("load related: %w", err)
+				return nil, Wrap(err, "load related")
+			}
+			if len(related) != len(req.GetRelatedIds()) {
+				return nil, ErrRelatedNotFound
+			}
+			for _, id := range req.GetRelatedIds() {
+				if int(id) == int(req.GetId()) {
+					return nil, ErrSelfRelated
+				}
 			}
 		}
 		if err := r.db.WithContext(ctx).
 			Model(&model.Card{IdType: model.IdType{Id: int(req.GetId())}}).
 			Association("Related").Replace(related); err != nil {
-			return nil, fmt.Errorf("replace related: %w", err)
+			return nil, Wrap(err, "replace related")
 		}
 	}
 
@@ -239,18 +268,18 @@ func (r *cardRepository) UpdateCard(ctx context.Context, req *card.UpdateCardReq
 
 func (r *cardRepository) DeleteCard(ctx context.Context, req *card.DeleteCardRequest) (*emptypb.Empty, error) {
 	if req == nil {
-		return nil, errors.New("request is nil")
+		return nil, ErrReqNil
 	}
 	if req.GetId() == 0 {
-		return nil, errors.New("card id is required")
+		return nil, Requiredf("id")
 	}
 
 	res := r.db.WithContext(ctx).Delete(&model.Card{}, req.GetId())
 	if res.Error != nil {
-		return nil, fmt.Errorf("delete card %d: %w", req.GetId(), res.Error)
+		return nil, Wrap(res.Error, "delete card %d", req.GetId())
 	}
 	if res.RowsAffected == 0 {
-		return nil, ErrCardNotFound
+		return nil, NotFoundf("card %d", req.GetId())
 	}
 
 	return &emptypb.Empty{}, nil
@@ -268,9 +297,12 @@ func (r *cardRepository) preload(q *gorm.DB) *gorm.DB {
 func (r *cardRepository) reload(ctx context.Context, id int) (*card.Card, error) {
 	var m model.Card
 	if err := r.preload(r.db.WithContext(ctx)).First(&m, id).Error; err != nil {
-		return nil, fmt.Errorf("reload card %d: %w", id, err)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, NotFoundf("card %d", id)
+		}
+		return nil, Wrap(err, "reload card %d", id)
 	}
-	return cardToProto(&m), nil
+	return cardToProto(&m)
 }
 
 func structToMap(s *structpb.Struct) (map[string]any, error) {
@@ -287,14 +319,14 @@ func mapToStruct(m map[string]any) (*structpb.Struct, error) {
 	return structpb.NewStruct(m)
 }
 
-func cardToProto(m *model.Card) *card.Card {
+func cardToProto(m *model.Card) (*card.Card, error) {
 	if m == nil {
-		return nil
+		return nil, nil
 	}
 
 	attrs, err := mapToStruct(m.Attributes)
 	if err != nil {
-		attrs = nil
+		return nil, Wrap(err, "convert attributes")
 	}
 
 	out := &card.Card{
@@ -324,7 +356,11 @@ func cardToProto(m *model.Card) *card.Card {
 		out.Tags = append(out.Tags, tagToProto(&m.Tags[i]))
 	}
 	for i := range m.Related {
-		out.Related = append(out.Related, cardToProto(&m.Related[i]))
+		rc, err := cardToProto(&m.Related[i])
+		if err != nil {
+			return nil, err
+		}
+		out.Related = append(out.Related, rc)
 	}
-	return out
+	return out, nil
 }

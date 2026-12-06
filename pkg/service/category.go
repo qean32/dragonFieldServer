@@ -25,11 +25,19 @@ func (s *CategoryServer) CreateCategory(ctx context.Context, req *category.Creat
 	if req.GetName() == "" {
 		return nil, status.Error(codes.InvalidArgument, "name is required")
 	}
-	return s.repo.CreateCategory(ctx, req)
+	out, err := s.repo.CreateCategory(ctx, req)
+	if err != nil {
+		return nil, mapCategoryError(err)
+	}
+	return out, nil
 }
 
 func (s *CategoryServer) GetCategories(ctx context.Context, req *category.GetCategoriesRequest) (*category.GetCategoriesResponse, error) {
-	return s.repo.GetCategories(ctx, req)
+	out, err := s.repo.GetCategories(ctx, req)
+	if err != nil {
+		return nil, mapCategoryError(err)
+	}
+	return out, nil
 }
 
 func (s *CategoryServer) DeleteCategory(ctx context.Context, req *category.DeleteCategoryRequest) (*emptypb.Empty, error) {
@@ -52,7 +60,11 @@ func (s *CategoryServer) CreateSubCategory(ctx context.Context, req *category.Cr
 }
 
 func (s *CategoryServer) GetSubCategories(ctx context.Context, req *category.GetSubCategoriesRequest) (*category.GetSubCategoriesResponse, error) {
-	return s.repo.GetSubCategories(ctx, req)
+	out, err := s.repo.GetSubCategories(ctx, req)
+	if err != nil {
+		return nil, mapCategoryError(err)
+	}
+	return out, nil
 }
 
 func (s *CategoryServer) DeleteSubCategory(ctx context.Context, req *category.DeleteSubCategoryRequest) (*emptypb.Empty, error) {
@@ -65,13 +77,18 @@ func (s *CategoryServer) DeleteSubCategory(ctx context.Context, req *category.De
 
 func mapCategoryError(err error) error {
 	switch {
-	case errors.Is(err, repository.ErrCategoryNotFound):
-		return status.Error(codes.NotFound, "category not found")
-	case errors.Is(err, repository.ErrSubCategoryNotFound):
-		return status.Error(codes.NotFound, "subcategory not found")
+	case errors.Is(err, repository.ErrNotFound):
+		return status.Error(codes.NotFound, err.Error())
 	case errors.Is(err, repository.ErrCategoryHasChildren):
 		return status.Error(codes.FailedPrecondition, "category has subcategories")
+	case errors.Is(err, repository.ErrSubCategoryInUse):
+		return status.Error(codes.FailedPrecondition, "subcategory is in use")
+	case errors.Is(err, repository.ErrAlreadyExists):
+		return status.Error(codes.AlreadyExists, err.Error())
+	case errors.Is(err, repository.ErrReqNil),
+		errors.Is(err, repository.ErrRequired):
+		return status.Error(codes.InvalidArgument, err.Error())
 	default:
-		return status.Error(codes.Internal, err.Error())
+		return status.Error(codes.Internal, "internal error")
 	}
 }

@@ -31,6 +31,7 @@ func NewAuthServer(
 ) *AuthServer {
 	return &AuthServer{
 		repo:        repo,
+		userRepo:    userRepo,
 		refreshRepo: refreshRepo,
 	}
 }
@@ -47,13 +48,15 @@ func (s *AuthServer) Registration(ctx context.Context, req *auth.RegistrationReq
 
 	u, err := s.userRepo.CreateUser(ctx, req.GetName(), req.GetEmail(), string(hash))
 	if err != nil {
-		if errors.Is(err, repository.ErrUserNotFound) {
+		switch {
+		case errors.Is(err, repository.ErrAlreadyExists):
+			return nil, status.Error(codes.AlreadyExists, "email already taken")
+		case errors.Is(err, repository.ErrReqNil),
+			errors.Is(err, repository.ErrRequired):
+			return nil, status.Error(codes.InvalidArgument, err.Error())
+		default:
 			return nil, status.Error(codes.Internal, "create user")
 		}
-		if isDuplicate(err) {
-			return nil, status.Error(codes.AlreadyExists, "email already taken")
-		}
-		return nil, status.Error(codes.Internal, "create user")
 	}
 
 	accessToken, err := authpkg.GenerateAccessToken(u.Id)
@@ -80,8 +83,6 @@ func (s *AuthServer) Registration(ctx context.Context, req *auth.RegistrationReq
 	}, nil
 }
 
-// ---------- Auth ----------
-
 func (s *AuthServer) Auth(ctx context.Context, req *auth.AuthRequest) (*auth.AuthResponse, error) {
 	if req.GetEmail() == "" || req.GetPassword() == "" {
 		return nil, status.Error(codes.InvalidArgument, "email and password required")
@@ -89,7 +90,7 @@ func (s *AuthServer) Auth(ctx context.Context, req *auth.AuthRequest) (*auth.Aut
 
 	u, err := s.userRepo.GetUserByEmail(ctx, req.GetEmail())
 	if err != nil {
-		if errors.Is(err, repository.ErrUserNotFound) {
+		if errors.Is(err, repository.ErrNotFound) {
 			return nil, status.Error(codes.Unauthenticated, "invalid credentials")
 		}
 		return nil, status.Error(codes.Internal, "auth")
@@ -123,8 +124,6 @@ func (s *AuthServer) Auth(ctx context.Context, req *auth.AuthRequest) (*auth.Aut
 	}, nil
 }
 
-// ---------- Refresh ----------
-
 func (s *AuthServer) Refresh(ctx context.Context, req *auth.RefreshRequest) (*auth.AuthResponse, error) {
 	raw := req.GetRefreshToken()
 	if raw == "" {
@@ -134,7 +133,10 @@ func (s *AuthServer) Refresh(ctx context.Context, req *auth.RefreshRequest) (*au
 	hash := authpkg.HashToken(raw)
 	stored, err := s.refreshRepo.FindByHash(ctx, hash)
 	if err != nil {
-		return nil, status.Error(codes.Unauthenticated, "invalid refresh token")
+		if errors.Is(err, repository.ErrNotFound) {
+			return nil, status.Error(codes.Unauthenticated, "invalid refresh token")
+		}
+		return nil, status.Error(codes.Internal, "find refresh token")
 	}
 
 	if stored.RevokedAt != nil {
@@ -147,7 +149,10 @@ func (s *AuthServer) Refresh(ctx context.Context, req *auth.RefreshRequest) (*au
 
 	u, err := s.userRepo.GetUser(ctx, stored.UserId)
 	if err != nil {
-		return nil, status.Error(codes.Unauthenticated, "user not found")
+		if errors.Is(err, repository.ErrNotFound) {
+			return nil, status.Error(codes.Unauthenticated, "user not found")
+		}
+		return nil, status.Error(codes.Internal, "load user")
 	}
 
 	rawNew, err := authpkg.GenerateRefreshToken()
@@ -158,6 +163,10 @@ func (s *AuthServer) Refresh(ctx context.Context, req *auth.RefreshRequest) (*au
 	newExpires := time.Now().Add(30 * 24 * time.Hour)
 
 	if _, err := s.refreshRepo.Rotate(ctx, stored.Id, newHash, stored.Family, newExpires); err != nil {
+		if errors.Is(err, repository.ErrRefreshTokenAlreadyRevoked) {
+			_ = s.refreshRepo.RevokeFamily(ctx, stored.Family)
+			return nil, status.Error(codes.Unauthenticated, "refresh token reused")
+		}
 		return nil, status.Error(codes.Internal, "rotate refresh token")
 	}
 
@@ -173,8 +182,6 @@ func (s *AuthServer) Refresh(ctx context.Context, req *auth.RefreshRequest) (*au
 	}, nil
 }
 
-// ---------- Logout ----------
-
 func (s *AuthServer) Logout(ctx context.Context, req *auth.LogoutRequest) (*emptypb.Empty, error) {
 	raw := req.GetRefreshToken()
 	if raw == "" {
@@ -188,8 +195,6 @@ func (s *AuthServer) Logout(ctx context.Context, req *auth.LogoutRequest) (*empt
 	return &emptypb.Empty{}, nil
 }
 
-// ---------- ResetPassword ----------
-
 func (s *AuthServer) ResetPassword(ctx context.Context, req *auth.ResetPasswordRequest) (*emptypb.Empty, error) {
 	if req.GetEmail() == "" {
 		return nil, status.Error(codes.InvalidArgument, "email required")
@@ -202,8 +207,6 @@ func (s *AuthServer) ResetPassword(ctx context.Context, req *auth.ResetPasswordR
 	return &emptypb.Empty{}, nil
 }
 
-// ---------- ChangePassword ----------
-
 func (s *AuthServer) ChangePassword(ctx context.Context, req *auth.ChangePasswordRequest) (*emptypb.Empty, error) {
 	userID, err := userIDFromContext(ctx)
 	if err != nil {
@@ -215,7 +218,7 @@ func (s *AuthServer) ChangePassword(ctx context.Context, req *auth.ChangePasswor
 
 	u, err := s.userRepo.GetUser(ctx, userID)
 	if err != nil {
-		if errors.Is(err, repository.ErrUserNotFound) {
+		if errors.Is(err, repository.ErrNotFound) {
 			return nil, status.Error(codes.Unauthenticated, "user not found")
 		}
 		return nil, status.Error(codes.Internal, "load user")
@@ -233,18 +236,24 @@ func (s *AuthServer) ChangePassword(ctx context.Context, req *auth.ChangePasswor
 	}
 
 	if err := s.repo.UpdatePasswordHash(ctx, userID, string(hash)); err != nil {
-		if errors.Is(err, repository.ErrUserNotFound) {
+		switch {
+		case errors.Is(err, repository.ErrNotFound):
 			return nil, status.Error(codes.NotFound, "user not found")
+		case errors.Is(err, repository.ErrRequired),
+			errors.Is(err, repository.ErrReqNil):
+			return nil, status.Error(codes.InvalidArgument, err.Error())
+		default:
+			return nil, status.Error(codes.Internal, "update password")
 		}
-		return nil, status.Error(codes.Internal, "update password")
 	}
 
 	return &emptypb.Empty{}, nil
 }
 
-// ---------- helpers ----------
-
 func validateRegistration(req *auth.RegistrationRequest) error {
+	if req == nil {
+		return status.Error(codes.InvalidArgument, "request is nil")
+	}
 	if strings.TrimSpace(req.GetName()) == "" {
 		return status.Error(codes.InvalidArgument, "name required")
 	}

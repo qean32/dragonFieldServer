@@ -3,7 +3,6 @@ package repository
 import (
 	"context"
 	"errors"
-	"fmt"
 
 	"google.golang.org/protobuf/types/known/emptypb"
 	"gorm.io/gorm"
@@ -18,8 +17,6 @@ type TagRepository interface {
 	DeleteTag(context.Context, *tag.DeleteTagRequest) (*emptypb.Empty, error)
 }
 
-var ErrTagNotFound = errors.New("tag not found")
-
 type tagRepository struct {
 	db *gorm.DB
 }
@@ -32,19 +29,18 @@ var _ TagRepository = (*tagRepository)(nil)
 
 func (r *tagRepository) CreateTag(ctx context.Context, req *tag.CreateTagRequest) (*tag.Tag, error) {
 	if req == nil {
-		return nil, errors.New("request is nil")
+		return nil, ErrReqNil
 	}
 	if req.GetName() == "" {
-		return nil, errors.New("tag name is required")
+		return nil, Requiredf("name")
 	}
 
 	m := &model.Tag{Name: req.GetName()}
 	if err := r.db.WithContext(ctx).Create(m).Error; err != nil {
-		// uniqueIndex на name — ловим конфликт
 		if errors.Is(err, gorm.ErrDuplicatedKey) {
-			return nil, fmt.Errorf("tag %q already exists: %w", req.GetName(), err)
+			return nil, AlreadyExistsf("tag %q", req.GetName())
 		}
-		return nil, fmt.Errorf("create tag: %w", err)
+		return nil, Wrap(err, "create tag")
 	}
 
 	return tagToProto(m), nil
@@ -52,7 +48,7 @@ func (r *tagRepository) CreateTag(ctx context.Context, req *tag.CreateTagRequest
 
 func (r *tagRepository) GetTags(ctx context.Context, req *tag.GetTagsRequest) (*tag.GetTagsResponse, error) {
 	if req == nil {
-		return nil, errors.New("request is nil")
+		return nil, ErrReqNil
 	}
 
 	q := r.db.WithContext(ctx).Model(&model.Tag{})
@@ -62,7 +58,7 @@ func (r *tagRepository) GetTags(ctx context.Context, req *tag.GetTagsRequest) (*
 
 	var rows []model.Tag
 	if err := q.Order("id ASC").Find(&rows).Error; err != nil {
-		return nil, fmt.Errorf("list tags: %w", err)
+		return nil, Wrap(err, "list tags")
 	}
 
 	out := make([]*tag.Tag, 0, len(rows))
@@ -75,18 +71,18 @@ func (r *tagRepository) GetTags(ctx context.Context, req *tag.GetTagsRequest) (*
 
 func (r *tagRepository) DeleteTag(ctx context.Context, req *tag.DeleteTagRequest) (*emptypb.Empty, error) {
 	if req == nil {
-		return nil, errors.New("request is nil")
+		return nil, ErrReqNil
 	}
 	if req.GetId() == 0 {
-		return nil, errors.New("tag id is required")
+		return nil, Requiredf("id")
 	}
 
 	res := r.db.WithContext(ctx).Delete(&model.Tag{}, req.GetId())
 	if res.Error != nil {
-		return nil, fmt.Errorf("delete tag %d: %w", req.GetId(), res.Error)
+		return nil, Wrap(res.Error, "delete tag %d", req.GetId())
 	}
 	if res.RowsAffected == 0 {
-		return nil, ErrTagNotFound
+		return nil, NotFoundf("tag %d", req.GetId())
 	}
 
 	return &emptypb.Empty{}, nil

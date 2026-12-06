@@ -2,8 +2,7 @@ package repository
 
 import (
 	"context"
-	"errors"
-	"fmt"
+
 	"gorm.io/gorm"
 
 	"dragonfieldserver/pkg/model"
@@ -17,8 +16,6 @@ type authRepository struct {
 	db *gorm.DB
 }
 
-var ErrUserNotFound = errors.New("user not found")
-
 func NewAuthRepository(db *gorm.DB) AuthRepository {
 	return &authRepository{db: db}
 }
@@ -26,15 +23,22 @@ func NewAuthRepository(db *gorm.DB) AuthRepository {
 var _ AuthRepository = (*authRepository)(nil)
 
 func (r *authRepository) UpdatePasswordHash(ctx context.Context, id int, newHash string) error {
+	if id == 0 {
+		return Requiredf("id")
+	}
+	if newHash == "" {
+		return Requiredf("new_hash")
+	}
+
 	res := r.db.WithContext(ctx).
 		Model(&model.User{}).
 		Where("id = ?", id).
 		Update("password_hash", newHash)
 	if res.Error != nil {
-		return fmt.Errorf("update password for user %d: %w", id, res.Error)
+		return Wrap(res.Error, "update password hash for user %d", id)
 	}
 	if res.RowsAffected == 0 {
-		return ErrUserNotFound
+		return NotFoundf("user %d", id)
 	}
 	return nil
 }
