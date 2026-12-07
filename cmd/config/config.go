@@ -16,6 +16,7 @@ type Config struct {
 	StorageBaseURL  string
 	JWTSecret       string
 	AccessTokenTTL  time.Duration
+	HTTPAddr        string
 }
 
 const (
@@ -27,6 +28,10 @@ func Load() Config {
 	addr := os.Getenv("GRPC_ADDR")
 	if addr == "" {
 		addr = ":50051"
+	}
+	httpAddr := os.Getenv("HTTP_ADDR")
+	if httpAddr == "" {
+		httpAddr = ":8080"
 	}
 
 	debug := os.Getenv("GRPC_DEBUG") == "1"
@@ -76,6 +81,7 @@ func Load() Config {
 		StorageBaseURL:  storageBaseURL,
 		JWTSecret:       jwtSecret,
 		AccessTokenTTL:  accessTTL,
+		HTTPAddr:        httpAddr,
 	}
 }
 

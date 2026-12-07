@@ -3,11 +3,14 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net"
+	"net/http"
 	"time"
 
 	"google.golang.org/grpc"
+	"gorm.io/gorm"
 
 	"dragonfieldserver/cmd/config"
 	"dragonfieldserver/cmd/interceptor"
@@ -24,7 +27,10 @@ import (
 
 type Server struct {
 	grpc            *grpc.Server
+	httpSrv         *http.Server
+	db              *gorm.DB
 	addr            string
+	httpAddr        string
 	log             *slog.Logger
 	shutdownTimeout time.Duration
 }
@@ -76,9 +82,18 @@ func New(cfg config.Config, log *slog.Logger) (*Server, error) {
 	tag.RegisterTagServiceServer(s, tagSrv)
 	category.RegisterCategoryServiceServer(s, categorySrv)
 
+	httpSrv := &http.Server{
+		Addr:              cfg.HTTPAddr,
+		Handler:           uploadsHandler(cfg.StorageDir),
+		ReadHeaderTimeout: 5 * time.Second,
+	}
+
 	return &Server{
 		grpc:            s,
+		httpSrv:         httpSrv,
+		db:              db,
 		addr:            cfg.Addr,
+		httpAddr:        cfg.HTTPAddr,
 		log:             log,
 		shutdownTimeout: cfg.ShutdownTimeout,
 	}, nil
@@ -91,16 +106,28 @@ func (s *Server) Start(ctx context.Context) error {
 	}
 	s.log.Info("grpc server listening", "addr", s.addr)
 
-	errCh := make(chan error, 1)
+	errCh := make(chan error, 2)
+
 	go func() {
 		if err := s.grpc.Serve(lis); err != nil && !errors.Is(err, grpc.ErrServerStopped) {
-			errCh <- err
+			errCh <- fmt.Errorf("grpc serve: %w", err)
+		}
+	}()
+
+	go func() {
+		s.log.Info("http server listening", "addr", s.httpAddr)
+		if err := s.httpSrv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			errCh <- fmt.Errorf("http serve: %w", err)
 		}
 	}()
 
 	select {
 	case <-ctx.Done():
-		s.log.Info("shutting down grpc server...")
+		s.log.Info("shutting down servers...")
+
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), s.shutdownTimeout)
+		defer cancel()
+
 		done := make(chan struct{})
 		go func() {
 			s.grpc.GracefulStop()
@@ -109,12 +136,47 @@ func (s *Server) Start(ctx context.Context) error {
 		select {
 		case <-done:
 			s.log.Info("grpc server stopped gracefully")
-		case <-time.After(s.shutdownTimeout):
-			s.log.Warn("graceful shutdown timed out, forcing stop")
+		case <-shutdownCtx.Done():
+			s.log.Warn("grpc graceful shutdown timed out, forcing stop")
 			s.grpc.Stop()
 		}
+
+		if err := s.httpSrv.Shutdown(shutdownCtx); err != nil {
+			s.log.Warn("http shutdown", "err", err)
+			_ = s.httpSrv.Close()
+		} else {
+			s.log.Info("http server stopped gracefully")
+		}
+
 		return nil
 	case err := <-errCh:
 		return err
 	}
+}
+
+func (s *Server) Close() error {
+	if s.db == nil {
+		return nil
+	}
+	sqlDB, err := s.db.DB()
+	if err != nil {
+		return err
+	}
+	return sqlDB.Close()
+}
+
+func uploadsHandler(dir string) http.Handler {
+	mux := http.NewServeMux()
+	fs := http.StripPrefix("/uploads/", http.FileServer(http.Dir(dir)))
+
+	mux.Handle("/uploads/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/uploads/" || r.URL.Path == "/uploads" {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+		fs.ServeHTTP(w, r)
+	}))
+
+	return mux
 }
