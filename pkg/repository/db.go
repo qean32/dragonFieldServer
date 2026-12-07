@@ -22,7 +22,9 @@ func Open() (*gorm.DB, error) {
 		host, port, user, password, name,
 	)
 
-	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{})
+	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{
+		TranslateError: true,
+	})
 	if err != nil {
 		return nil, fmt.Errorf("open db: %w", err)
 	}

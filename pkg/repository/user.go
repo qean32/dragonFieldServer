@@ -175,14 +175,3 @@ func userToProto(m *model.User) *user.User {
 	}
 	return out
 }
-
-func userToPublicProto(m *model.User) *user.PublicUser {
-	if m == nil {
-		return nil
-	}
-	return &user.PublicUser{
-		Id:   int32(m.Id),
-		Name: m.Name,
-		Bio:  m.Bio,
-	}
-}
