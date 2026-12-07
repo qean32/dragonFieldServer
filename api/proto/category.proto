@@ -12,29 +12,26 @@ service CategoryService {
   rpc DeleteCategory(DeleteCategoryRequest) returns (google.protobuf.Empty);
 
   rpc CreateSubCategory(CreateSubCategoryRequest) returns (SubCategory);
-  rpc GetSubCategories(GetSubCategoriesRequest) returns (GetSubCategoriesResponse);
   rpc DeleteSubCategory(DeleteSubCategoryRequest) returns (google.protobuf.Empty);
 }
 
 message Category {
   int32 id = 1;
   string name = 2;
+  repeated SubCategory sub_categories = 3;  // ← вложенные подкатегории
 }
 
 message SubCategory {
   int32 id = 1;
   string name = 2;
-
   int32 category_id = 3;
-  Category category = 4;
 }
 
 message CreateCategoryRequest {
   string name = 1;
 }
 
-message GetCategoriesRequest {
-}
+message GetCategoriesRequest {}  // пустой запрос (раньше RPC был без аргументов — так тоже можно, но лучше явный message)
 
 message GetCategoriesResponse {
   repeated Category categories = 1;
@@ -47,14 +44,6 @@ message DeleteCategoryRequest {
 message CreateSubCategoryRequest {
   int32 category_id = 1;
   string name = 2;
-}
-
-message GetSubCategoriesRequest {
-  optional int32 category_id = 3;
-}
-
-message GetSubCategoriesResponse {
-  repeated SubCategory sub_categories = 1;
 }
 
 message DeleteSubCategoryRequest {

@@ -17,7 +17,6 @@ type CategoryRepository interface {
 	DeleteCategory(ctx context.Context, req *category.DeleteCategoryRequest) (*emptypb.Empty, error)
 
 	CreateSubCategory(ctx context.Context, req *category.CreateSubCategoryRequest) (*category.SubCategory, error)
-	GetSubCategories(ctx context.Context, req *category.GetSubCategoriesRequest) (*category.GetSubCategoriesResponse, error)
 	DeleteSubCategory(ctx context.Context, req *category.DeleteSubCategoryRequest) (*emptypb.Empty, error)
 }
 
@@ -132,30 +131,6 @@ func (r *categoryRepository) CreateSubCategory(ctx context.Context, req *categor
 	return subCategoryToProto(m), nil
 }
 
-func (r *categoryRepository) GetSubCategories(ctx context.Context, req *category.GetSubCategoriesRequest) (*category.GetSubCategoriesResponse, error) {
-	if req == nil {
-		return nil, ErrReqNil
-	}
-
-	q := r.db.WithContext(ctx).Model(&model.SubCategory{})
-	if req.CategoryId != nil {
-		q = q.Where("category_id = ?", req.GetCategoryId())
-	}
-
-	var rows []model.SubCategory
-	if err := q.Preload("Category").
-		Order("id ASC").
-		Find(&rows).Error; err != nil {
-		return nil, Wrap(err, "list subcategories")
-	}
-
-	out := make([]*category.SubCategory, 0, len(rows))
-	for i := range rows {
-		out = append(out, subCategoryToProto(&rows[i]))
-	}
-	return &category.GetSubCategoriesResponse{SubCategories: out}, nil
-}
-
 func (r *categoryRepository) DeleteSubCategory(ctx context.Context, req *category.DeleteSubCategoryRequest) (*emptypb.Empty, error) {
 	if req == nil {
 		return nil, ErrReqNil
@@ -199,6 +174,5 @@ func subCategoryToProto(m *model.SubCategory) *category.SubCategory {
 		Id:         int32(m.Id),
 		Name:       m.Name,
 		CategoryId: int32(m.CategoryId),
-		Category:   categoryToProto(m.Category),
 	}
 }

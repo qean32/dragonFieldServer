@@ -26,6 +26,7 @@ type Category struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            int32                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
 	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	SubCategories []*SubCategory         `protobuf:"bytes,3,rep,name=sub_categories,json=subCategories,proto3" json:"sub_categories,omitempty"` // ← вложенные подкатегории
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -74,12 +75,18 @@ func (x *Category) GetName() string {
 	return ""
 }
 
+func (x *Category) GetSubCategories() []*SubCategory {
+	if x != nil {
+		return x.SubCategories
+	}
+	return nil
+}
+
 type SubCategory struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            int32                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
 	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	CategoryId    int32                  `protobuf:"varint,3,opt,name=category_id,json=categoryId,proto3" json:"category_id,omitempty"`
-	Category      *Category              `protobuf:"bytes,4,opt,name=category,proto3" json:"category,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -133,13 +140,6 @@ func (x *SubCategory) GetCategoryId() int32 {
 		return x.CategoryId
 	}
 	return 0
-}
-
-func (x *SubCategory) GetCategory() *Category {
-	if x != nil {
-		return x.Category
-	}
-	return nil
 }
 
 type CreateCategoryRequest struct {
@@ -362,94 +362,6 @@ func (x *CreateSubCategoryRequest) GetName() string {
 	return ""
 }
 
-type GetSubCategoriesRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	CategoryId    *int32                 `protobuf:"varint,3,opt,name=category_id,json=categoryId,proto3,oneof" json:"category_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *GetSubCategoriesRequest) Reset() {
-	*x = GetSubCategoriesRequest{}
-	mi := &file_category_proto_msgTypes[7]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetSubCategoriesRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetSubCategoriesRequest) ProtoMessage() {}
-
-func (x *GetSubCategoriesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_category_proto_msgTypes[7]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetSubCategoriesRequest.ProtoReflect.Descriptor instead.
-func (*GetSubCategoriesRequest) Descriptor() ([]byte, []int) {
-	return file_category_proto_rawDescGZIP(), []int{7}
-}
-
-func (x *GetSubCategoriesRequest) GetCategoryId() int32 {
-	if x != nil && x.CategoryId != nil {
-		return *x.CategoryId
-	}
-	return 0
-}
-
-type GetSubCategoriesResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	SubCategories []*SubCategory         `protobuf:"bytes,1,rep,name=sub_categories,json=subCategories,proto3" json:"sub_categories,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *GetSubCategoriesResponse) Reset() {
-	*x = GetSubCategoriesResponse{}
-	mi := &file_category_proto_msgTypes[8]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetSubCategoriesResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetSubCategoriesResponse) ProtoMessage() {}
-
-func (x *GetSubCategoriesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_category_proto_msgTypes[8]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetSubCategoriesResponse.ProtoReflect.Descriptor instead.
-func (*GetSubCategoriesResponse) Descriptor() ([]byte, []int) {
-	return file_category_proto_rawDescGZIP(), []int{8}
-}
-
-func (x *GetSubCategoriesResponse) GetSubCategories() []*SubCategory {
-	if x != nil {
-		return x.SubCategories
-	}
-	return nil
-}
-
 type DeleteSubCategoryRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            int32                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -459,7 +371,7 @@ type DeleteSubCategoryRequest struct {
 
 func (x *DeleteSubCategoryRequest) Reset() {
 	*x = DeleteSubCategoryRequest{}
-	mi := &file_category_proto_msgTypes[9]
+	mi := &file_category_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -471,7 +383,7 @@ func (x *DeleteSubCategoryRequest) String() string {
 func (*DeleteSubCategoryRequest) ProtoMessage() {}
 
 func (x *DeleteSubCategoryRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_category_proto_msgTypes[9]
+	mi := &file_category_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -484,7 +396,7 @@ func (x *DeleteSubCategoryRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteSubCategoryRequest.ProtoReflect.Descriptor instead.
 func (*DeleteSubCategoryRequest) Descriptor() ([]byte, []int) {
-	return file_category_proto_rawDescGZIP(), []int{9}
+	return file_category_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *DeleteSubCategoryRequest) GetId() int32 {
@@ -498,16 +410,16 @@ var File_category_proto protoreflect.FileDescriptor
 
 const file_category_proto_rawDesc = "" +
 	"\n" +
-	"\x0ecategory.proto\x12\bcategory\x1a\x1bgoogle/protobuf/empty.proto\".\n" +
+	"\x0ecategory.proto\x12\bcategory\x1a\x1bgoogle/protobuf/empty.proto\"l\n" +
 	"\bCategory\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x05R\x02id\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\"\x82\x01\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12<\n" +
+	"\x0esub_categories\x18\x03 \x03(\v2\x15.category.SubCategoryR\rsubCategories\"R\n" +
 	"\vSubCategory\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x05R\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1f\n" +
 	"\vcategory_id\x18\x03 \x01(\x05R\n" +
-	"categoryId\x12.\n" +
-	"\bcategory\x18\x04 \x01(\v2\x12.category.CategoryR\bcategory\"+\n" +
+	"categoryId\"+\n" +
 	"\x15CreateCategoryRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\"\x16\n" +
 	"\x14GetCategoriesRequest\"K\n" +
@@ -520,21 +432,14 @@ const file_category_proto_rawDesc = "" +
 	"\x18CreateSubCategoryRequest\x12\x1f\n" +
 	"\vcategory_id\x18\x01 \x01(\x05R\n" +
 	"categoryId\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\"O\n" +
-	"\x17GetSubCategoriesRequest\x12$\n" +
-	"\vcategory_id\x18\x03 \x01(\x05H\x00R\n" +
-	"categoryId\x88\x01\x01B\x0e\n" +
-	"\f_category_id\"X\n" +
-	"\x18GetSubCategoriesResponse\x12<\n" +
-	"\x0esub_categories\x18\x01 \x03(\v2\x15.category.SubCategoryR\rsubCategories\"*\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\"*\n" +
 	"\x18DeleteSubCategoryRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\x05R\x02id2\xf1\x03\n" +
+	"\x02id\x18\x01 \x01(\x05R\x02id2\x96\x03\n" +
 	"\x0fCategoryService\x12E\n" +
 	"\x0eCreateCategory\x12\x1f.category.CreateCategoryRequest\x1a\x12.category.Category\x12P\n" +
 	"\rGetCategories\x12\x1e.category.GetCategoriesRequest\x1a\x1f.category.GetCategoriesResponse\x12I\n" +
 	"\x0eDeleteCategory\x12\x1f.category.DeleteCategoryRequest\x1a\x16.google.protobuf.Empty\x12N\n" +
-	"\x11CreateSubCategory\x12\".category.CreateSubCategoryRequest\x1a\x15.category.SubCategory\x12Y\n" +
-	"\x10GetSubCategories\x12!.category.GetSubCategoriesRequest\x1a\".category.GetSubCategoriesResponse\x12O\n" +
+	"\x11CreateSubCategory\x12\".category.CreateSubCategoryRequest\x1a\x15.category.SubCategory\x12O\n" +
 	"\x11DeleteSubCategory\x12\".category.DeleteSubCategoryRequest\x1a\x16.google.protobuf.EmptyB\x14Z\x12/category;categoryb\x06proto3"
 
 var (
@@ -549,7 +454,7 @@ func file_category_proto_rawDescGZIP() []byte {
 	return file_category_proto_rawDescData
 }
 
-var file_category_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_category_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_category_proto_goTypes = []any{
 	(*Category)(nil),                 // 0: category.Category
 	(*SubCategory)(nil),              // 1: category.SubCategory
@@ -558,32 +463,27 @@ var file_category_proto_goTypes = []any{
 	(*GetCategoriesResponse)(nil),    // 4: category.GetCategoriesResponse
 	(*DeleteCategoryRequest)(nil),    // 5: category.DeleteCategoryRequest
 	(*CreateSubCategoryRequest)(nil), // 6: category.CreateSubCategoryRequest
-	(*GetSubCategoriesRequest)(nil),  // 7: category.GetSubCategoriesRequest
-	(*GetSubCategoriesResponse)(nil), // 8: category.GetSubCategoriesResponse
-	(*DeleteSubCategoryRequest)(nil), // 9: category.DeleteSubCategoryRequest
-	(*emptypb.Empty)(nil),            // 10: google.protobuf.Empty
+	(*DeleteSubCategoryRequest)(nil), // 7: category.DeleteSubCategoryRequest
+	(*emptypb.Empty)(nil),            // 8: google.protobuf.Empty
 }
 var file_category_proto_depIdxs = []int32{
-	0,  // 0: category.SubCategory.category:type_name -> category.Category
-	0,  // 1: category.GetCategoriesResponse.categories:type_name -> category.Category
-	1,  // 2: category.GetSubCategoriesResponse.sub_categories:type_name -> category.SubCategory
-	2,  // 3: category.CategoryService.CreateCategory:input_type -> category.CreateCategoryRequest
-	3,  // 4: category.CategoryService.GetCategories:input_type -> category.GetCategoriesRequest
-	5,  // 5: category.CategoryService.DeleteCategory:input_type -> category.DeleteCategoryRequest
-	6,  // 6: category.CategoryService.CreateSubCategory:input_type -> category.CreateSubCategoryRequest
-	7,  // 7: category.CategoryService.GetSubCategories:input_type -> category.GetSubCategoriesRequest
-	9,  // 8: category.CategoryService.DeleteSubCategory:input_type -> category.DeleteSubCategoryRequest
-	0,  // 9: category.CategoryService.CreateCategory:output_type -> category.Category
-	4,  // 10: category.CategoryService.GetCategories:output_type -> category.GetCategoriesResponse
-	10, // 11: category.CategoryService.DeleteCategory:output_type -> google.protobuf.Empty
-	1,  // 12: category.CategoryService.CreateSubCategory:output_type -> category.SubCategory
-	8,  // 13: category.CategoryService.GetSubCategories:output_type -> category.GetSubCategoriesResponse
-	10, // 14: category.CategoryService.DeleteSubCategory:output_type -> google.protobuf.Empty
-	9,  // [9:15] is the sub-list for method output_type
-	3,  // [3:9] is the sub-list for method input_type
-	3,  // [3:3] is the sub-list for extension type_name
-	3,  // [3:3] is the sub-list for extension extendee
-	0,  // [0:3] is the sub-list for field type_name
+	1, // 0: category.Category.sub_categories:type_name -> category.SubCategory
+	0, // 1: category.GetCategoriesResponse.categories:type_name -> category.Category
+	2, // 2: category.CategoryService.CreateCategory:input_type -> category.CreateCategoryRequest
+	3, // 3: category.CategoryService.GetCategories:input_type -> category.GetCategoriesRequest
+	5, // 4: category.CategoryService.DeleteCategory:input_type -> category.DeleteCategoryRequest
+	6, // 5: category.CategoryService.CreateSubCategory:input_type -> category.CreateSubCategoryRequest
+	7, // 6: category.CategoryService.DeleteSubCategory:input_type -> category.DeleteSubCategoryRequest
+	0, // 7: category.CategoryService.CreateCategory:output_type -> category.Category
+	4, // 8: category.CategoryService.GetCategories:output_type -> category.GetCategoriesResponse
+	8, // 9: category.CategoryService.DeleteCategory:output_type -> google.protobuf.Empty
+	1, // 10: category.CategoryService.CreateSubCategory:output_type -> category.SubCategory
+	8, // 11: category.CategoryService.DeleteSubCategory:output_type -> google.protobuf.Empty
+	7, // [7:12] is the sub-list for method output_type
+	2, // [2:7] is the sub-list for method input_type
+	2, // [2:2] is the sub-list for extension type_name
+	2, // [2:2] is the sub-list for extension extendee
+	0, // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_category_proto_init() }
@@ -591,14 +491,13 @@ func file_category_proto_init() {
 	if File_category_proto != nil {
 		return
 	}
-	file_category_proto_msgTypes[7].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_category_proto_rawDesc), len(file_category_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   10,
+			NumMessages:   8,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

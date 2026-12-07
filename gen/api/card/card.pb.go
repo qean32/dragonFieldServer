@@ -7,9 +7,9 @@
 package card
 
 import (
-	"dragonfieldserver/gen/api/category"
-	"dragonfieldserver/gen/api/tag"
-	"dragonfieldserver/gen/api/user"
+	category "dragonfieldserver/gen/api/category"
+	tag "dragonfieldserver/gen/api/tag"
+	user "dragonfieldserver/gen/api/user"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	emptypb "google.golang.org/protobuf/types/known/emptypb"

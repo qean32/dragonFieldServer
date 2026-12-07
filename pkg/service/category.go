@@ -59,14 +59,6 @@ func (s *CategoryServer) CreateSubCategory(ctx context.Context, req *category.Cr
 	return out, nil
 }
 
-func (s *CategoryServer) GetSubCategories(ctx context.Context, req *category.GetSubCategoriesRequest) (*category.GetSubCategoriesResponse, error) {
-	out, err := s.repo.GetSubCategories(ctx, req)
-	if err != nil {
-		return nil, mapCategoryError(err)
-	}
-	return out, nil
-}
-
 func (s *CategoryServer) DeleteSubCategory(ctx context.Context, req *category.DeleteSubCategoryRequest) (*emptypb.Empty, error) {
 	out, err := s.repo.DeleteSubCategory(ctx, req)
 	if err != nil {

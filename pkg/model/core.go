@@ -1,6 +1,13 @@
 package model
 
-import "time"
+import (
+	"time"
+)
+
+const (
+	RoleUser  = "user"
+	RoleAdmin = "admin"
+)
 
 type IdType struct {
 	Id int `json:"id" gorm:"primaryKey;autoIncrement"`
@@ -9,6 +16,8 @@ type IdType struct {
 type Category struct {
 	IdType
 	Name string `json:"name" gorm:"not null;size:255"`
+
+	SubCategories []SubCategory `json:"subCategories,omitempty" gorm:"foreignKey:CategoryId"`
 }
 
 type SubCategory struct {
@@ -39,7 +48,7 @@ type Card struct {
 	Label   string   `json:"label" gorm:"size:255"`
 	Gallery []string `json:"gallery" gorm:"serializer:json;type:jsonb"`
 
-	Tags    []Tag  `json:"tags" gorm:"serializer:json;type:jsonb;constraint:OnDelete:CASCADE;"`
+	Tags    []Tag  `json:"tags" gorm:"many2many:card_tags;constraint:OnDelete:CASCADE;"`
 	Related []Card `json:"related,omitempty" gorm:"many2many:card_related;constraint:OnDelete:CASCADE;"`
 
 	CreatedAt time.Time `json:"createdAt"`
