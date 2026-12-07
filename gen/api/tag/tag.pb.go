@@ -164,7 +164,7 @@ func (x *GetTagsRequest) GetSearch() string {
 
 type GetTagsResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Tags          []*Tag                 `protobuf:"bytes,1,rep,name=tags,proto3" json:"tags,omitempty"`
+	Data          []*Tag                 `protobuf:"bytes,1,rep,name=data,proto3" json:"data,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -199,9 +199,9 @@ func (*GetTagsResponse) Descriptor() ([]byte, []int) {
 	return file_tag_proto_rawDescGZIP(), []int{3}
 }
 
-func (x *GetTagsResponse) GetTags() []*Tag {
+func (x *GetTagsResponse) GetData() []*Tag {
 	if x != nil {
-		return x.Tags
+		return x.Data
 	}
 	return nil
 }
@@ -264,14 +264,14 @@ const file_tag_proto_rawDesc = "" +
 	"\x06search\x18\x03 \x01(\tH\x00R\x06search\x88\x01\x01B\t\n" +
 	"\a_search\"/\n" +
 	"\x0fGetTagsResponse\x12\x1c\n" +
-	"\x04tags\x18\x01 \x03(\v2\b.tag.TagR\x04tags\"\"\n" +
+	"\x04data\x18\x01 \x03(\v2\b.tag.TagR\x04data\"\"\n" +
 	"\x10DeleteTagRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x05R\x02id2\xac\x01\n" +
 	"\n" +
 	"TagService\x12,\n" +
-	"\tCreateTag\x12\x15.tag.CreateTagRequest\x1a\b.tag.Tag\x124\n" +
-	"\aGetTags\x12\x13.tag.GetTagsRequest\x1a\x14.tag.GetTagsResponse\x12:\n" +
-	"\tDeleteTag\x12\x15.tag.DeleteTagRequest\x1a\x16.google.protobuf.EmptyB\n" +
+	"\tCreateTag\x12\x15.tag.CreateTagRequest\x1a\b.tag.Tag\x12:\n" +
+	"\tDeleteTag\x12\x15.tag.DeleteTagRequest\x1a\x16.google.protobuf.Empty\x124\n" +
+	"\aGetTags\x12\x13.tag.GetTagsRequest\x1a\x14.tag.GetTagsResponseB\n" +
 	"Z\b/tag;tagb\x06proto3"
 
 var (
@@ -296,13 +296,13 @@ var file_tag_proto_goTypes = []any{
 	(*emptypb.Empty)(nil),    // 5: google.protobuf.Empty
 }
 var file_tag_proto_depIdxs = []int32{
-	0, // 0: tag.GetTagsResponse.tags:type_name -> tag.Tag
+	0, // 0: tag.GetTagsResponse.data:type_name -> tag.Tag
 	1, // 1: tag.TagService.CreateTag:input_type -> tag.CreateTagRequest
-	2, // 2: tag.TagService.GetTags:input_type -> tag.GetTagsRequest
-	4, // 3: tag.TagService.DeleteTag:input_type -> tag.DeleteTagRequest
+	4, // 2: tag.TagService.DeleteTag:input_type -> tag.DeleteTagRequest
+	2, // 3: tag.TagService.GetTags:input_type -> tag.GetTagsRequest
 	0, // 4: tag.TagService.CreateTag:output_type -> tag.Tag
-	3, // 5: tag.TagService.GetTags:output_type -> tag.GetTagsResponse
-	5, // 6: tag.TagService.DeleteTag:output_type -> google.protobuf.Empty
+	5, // 5: tag.TagService.DeleteTag:output_type -> google.protobuf.Empty
+	3, // 6: tag.TagService.GetTags:output_type -> tag.GetTagsResponse
 	4, // [4:7] is the sub-list for method output_type
 	1, // [1:4] is the sub-list for method input_type
 	1, // [1:1] is the sub-list for extension type_name

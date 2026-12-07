@@ -10,8 +10,6 @@ import (
 
 const requestIDKey = "request-id"
 
-// RequestID — unary interceptor, добавляющий уникальный request-id в контекст.
-// Полезен для трассировки запросов между инстансами при горизонтальном масштабировании.
 func RequestID() grpc.UnaryServerInterceptor {
 	return func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
 		id := uuid.NewString()
@@ -21,7 +19,6 @@ func RequestID() grpc.UnaryServerInterceptor {
 	}
 }
 
-// GetRequestID возвращает request-id из контекста (для логирования/трейсинга).
 func GetRequestID(ctx context.Context) string {
 	if v := ctx.Value(requestIDKey); v != nil {
 		if id, ok := v.(string); ok {

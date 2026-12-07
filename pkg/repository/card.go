@@ -14,6 +14,11 @@ import (
 	"dragonfieldserver/pkg/model"
 )
 
+type FileStorage interface {
+	Save(ctx context.Context, file *card.FileUpload) (string, error)
+	Delete(ctx context.Context, url string) error
+}
+
 type CardRepository interface {
 	CreateCard(context.Context, *card.CreateCardRequest) (*card.Card, error)
 	GetCard(context.Context, *card.GetCardRequest) (*card.Card, error)
@@ -23,11 +28,12 @@ type CardRepository interface {
 }
 
 type cardRepository struct {
-	db *gorm.DB
+	db      *gorm.DB
+	storage FileStorage
 }
 
-func NewCardRepository(db *gorm.DB) CardRepository {
-	return &cardRepository{db: db}
+func NewCardRepository(db *gorm.DB, storage FileStorage) CardRepository {
+	return &cardRepository{db: db, storage: storage}
 }
 
 var _ CardRepository = (*cardRepository)(nil)
@@ -47,6 +53,17 @@ func (r *cardRepository) CreateCard(ctx context.Context, req *card.CreateCardReq
 		return nil, Unauthorizedf("user id from context")
 	}
 
+	label, err := r.saveFile(ctx, req.GetLabel())
+	if err != nil {
+		return nil, Wrap(err, "save label")
+	}
+
+	gallery, err := r.saveFiles(ctx, req.GetGallery())
+	if err != nil {
+		_ = r.deleteFile(ctx, label)
+		return nil, Wrap(err, "save gallery")
+	}
+
 	m := &model.Card{
 		CategoryId:    int(req.GetCategoryId()),
 		SubCategoryId: int(req.GetSubCategoryId()),
@@ -54,30 +71,35 @@ func (r *cardRepository) CreateCard(ctx context.Context, req *card.CreateCardReq
 		Name:          req.GetName(),
 		SubTitle:      req.GetSubtitle(),
 		Description:   req.GetDescription(),
-		Label:         req.GetLabel(),
-		Gallery:       req.GetGallery(),
+		Label:         label,
+		Gallery:       gallery,
 		Attributes:    attrs,
 	}
 
 	if ids := req.GetTagIds(); len(ids) > 0 {
 		if err := r.db.WithContext(ctx).Find(&m.Tags, ids).Error; err != nil {
+			r.cleanupFiles(ctx, label, gallery)
 			return nil, Wrap(err, "load tags")
 		}
 		if len(m.Tags) != len(ids) {
+			r.cleanupFiles(ctx, label, gallery)
 			return nil, ErrTagsNotFound
 		}
 	}
 
 	if ids := req.GetRelatedIds(); len(ids) > 0 {
 		if err := r.db.WithContext(ctx).Find(&m.Related, ids).Error; err != nil {
+			r.cleanupFiles(ctx, label, gallery)
 			return nil, Wrap(err, "load related")
 		}
 		if len(m.Related) != len(ids) {
+			r.cleanupFiles(ctx, label, gallery)
 			return nil, ErrRelatedNotFound
 		}
 	}
 
 	if err := r.db.WithContext(ctx).Create(m).Error; err != nil {
+		r.cleanupFiles(ctx, label, gallery)
 		return nil, Wrap(err, "create card")
 	}
 
@@ -169,7 +191,7 @@ func (r *cardRepository) GetCards(ctx context.Context, req *card.GetCardsRequest
 	}
 
 	return &card.GetCardsResponse{
-		Cards: out,
+		Data:  out,
 		Total: int32(total),
 	}, nil
 }
@@ -183,6 +205,14 @@ func (r *cardRepository) UpdateCard(ctx context.Context, req *card.UpdateCardReq
 	}
 
 	updates := map[string]any{}
+
+	var (
+		newLabel   string
+		oldLabel   string
+		newGallery []string
+		oldGallery []string
+	)
+
 	if req.CategoryId != nil {
 		updates["category_id"] = int(req.GetCategoryId())
 	}
@@ -198,12 +228,6 @@ func (r *cardRepository) UpdateCard(ctx context.Context, req *card.UpdateCardReq
 	if req.Description != nil {
 		updates["description"] = req.GetDescription()
 	}
-	if req.Label != nil {
-		updates["label"] = req.GetLabel()
-	}
-	if req.Gallery != nil {
-		updates["gallery"] = req.GetGallery()
-	}
 	if req.Attributes != nil {
 		attrs, err := structToMap(req.Attributes)
 		if err != nil {
@@ -212,15 +236,49 @@ func (r *cardRepository) UpdateCard(ctx context.Context, req *card.UpdateCardReq
 		updates["attributes"] = attrs
 	}
 
+	var current model.Card
+	if req.Label != nil || req.Gallery != nil {
+		if err := r.db.WithContext(ctx).
+			Select("id", "label", "gallery").
+			First(&current, req.GetId()).Error; err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return nil, NotFoundf("card %d", req.GetId())
+			}
+			return nil, Wrap(err, "load current card %d", req.GetId())
+		}
+	}
+
+	if req.Label != nil {
+		url, err := r.saveFile(ctx, req.GetLabel())
+		if err != nil {
+			return nil, Wrap(err, "save label")
+		}
+		newLabel = url
+		oldLabel = current.Label
+		updates["label"] = newLabel
+	}
+	if req.Gallery != nil {
+		urls, err := r.saveFiles(ctx, req.GetGallery())
+		if err != nil {
+			r.cleanupFiles(ctx, newLabel, nil)
+			return nil, Wrap(err, "save gallery")
+		}
+		newGallery = urls
+		oldGallery = current.Gallery
+		updates["gallery"] = newGallery
+	}
+
 	if len(updates) > 0 {
 		res := r.db.WithContext(ctx).
 			Model(&model.Card{}).
 			Where("id = ?", req.GetId()).
 			Updates(updates)
 		if res.Error != nil {
+			r.cleanupFiles(ctx, newLabel, newGallery)
 			return nil, Wrap(res.Error, "update card %d", req.GetId())
 		}
 		if res.RowsAffected == 0 {
+			r.cleanupFiles(ctx, newLabel, newGallery)
 			return nil, NotFoundf("card %d", req.GetId())
 		}
 	}
@@ -263,6 +321,11 @@ func (r *cardRepository) UpdateCard(ctx context.Context, req *card.UpdateCardReq
 		}
 	}
 
+	_ = r.deleteFile(ctx, oldLabel)
+	for _, u := range oldGallery {
+		_ = r.deleteFile(ctx, u)
+	}
+
 	return r.reload(ctx, int(req.GetId()))
 }
 
@@ -274,12 +337,27 @@ func (r *cardRepository) DeleteCard(ctx context.Context, req *card.DeleteCardReq
 		return nil, Requiredf("id")
 	}
 
+	var current model.Card
+	if err := r.db.WithContext(ctx).
+		Select("id", "label", "gallery").
+		First(&current, req.GetId()).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, NotFoundf("card %d", req.GetId())
+		}
+		return nil, Wrap(err, "load card %d", req.GetId())
+	}
+
 	res := r.db.WithContext(ctx).Delete(&model.Card{}, req.GetId())
 	if res.Error != nil {
 		return nil, Wrap(res.Error, "delete card %d", req.GetId())
 	}
 	if res.RowsAffected == 0 {
 		return nil, NotFoundf("card %d", req.GetId())
+	}
+
+	_ = r.deleteFile(ctx, current.Label)
+	for _, u := range current.Gallery {
+		_ = r.deleteFile(ctx, u)
 	}
 
 	return &emptypb.Empty{}, nil
@@ -303,6 +381,54 @@ func (r *cardRepository) reload(ctx context.Context, id int) (*card.Card, error)
 		return nil, Wrap(err, "reload card %d", id)
 	}
 	return cardToProto(&m)
+}
+
+func (r *cardRepository) saveFile(ctx context.Context, f *card.FileUpload) (string, error) {
+	if f == nil || len(f.GetContent()) == 0 {
+		return "", nil
+	}
+	if r.storage == nil {
+		return "", ErrFileStorageNotConfigured
+	}
+	return r.storage.Save(ctx, f)
+}
+
+func (r *cardRepository) saveFiles(ctx context.Context, files []*card.FileUpload) ([]string, error) {
+	if len(files) == 0 {
+		return nil, nil
+	}
+	if r.storage == nil {
+		return nil, ErrFileStorageNotConfigured
+	}
+	out := make([]string, 0, len(files))
+	for _, f := range files {
+		if f == nil || len(f.GetContent()) == 0 {
+			continue
+		}
+		url, err := r.storage.Save(ctx, f)
+		if err != nil {
+			for _, u := range out {
+				_ = r.storage.Delete(ctx, u)
+			}
+			return nil, err
+		}
+		out = append(out, url)
+	}
+	return out, nil
+}
+
+func (r *cardRepository) deleteFile(ctx context.Context, url string) error {
+	if url == "" || r.storage == nil {
+		return nil
+	}
+	return r.storage.Delete(ctx, url)
+}
+
+func (r *cardRepository) cleanupFiles(ctx context.Context, label string, gallery []string) {
+	_ = r.deleteFile(ctx, label)
+	for _, u := range gallery {
+		_ = r.deleteFile(ctx, u)
+	}
 }
 
 func structToMap(s *structpb.Struct) (map[string]any, error) {

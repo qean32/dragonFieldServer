@@ -10,7 +10,6 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-// Recovery — unary interceptor, перехватывающий паники и возвращающий gRPC Internal.
 func Recovery(log *slog.Logger) grpc.UnaryServerInterceptor {
 	return func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (resp any, err error) {
 		defer func() {

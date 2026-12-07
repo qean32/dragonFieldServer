@@ -14,7 +14,7 @@ type UserRepository interface {
 	GetUser(ctx context.Context, id int) (*model.User, error)
 	CreateUser(ctx context.Context, name, email, passwordHash string) (*model.User, error)
 	GetUsers(ctx context.Context, req *user.GetUsersRequest) ([]model.User, int64, error)
-	UpdateUser(ctx context.Context, id int, name, email, bio *string) (*model.User, error)
+	UpdateUser(ctx context.Context, id int, name, bio *string) (*model.User, error)
 	GetUserByEmail(ctx context.Context, email string) (*model.User, error)
 }
 
@@ -124,7 +124,7 @@ func (r *userRepository) GetUsers(ctx context.Context, req *user.GetUsersRequest
 	return rows, total, nil
 }
 
-func (r *userRepository) UpdateUser(ctx context.Context, id int, name, email, bio *string) (*model.User, error) {
+func (r *userRepository) UpdateUser(ctx context.Context, id int, name, bio *string) (*model.User, error) {
 	if id == 0 {
 		return nil, Requiredf("id")
 	}
@@ -132,9 +132,6 @@ func (r *userRepository) UpdateUser(ctx context.Context, id int, name, email, bi
 	updates := map[string]any{}
 	if name != nil {
 		updates["name"] = *name
-	}
-	if email != nil {
-		updates["email"] = *email
 	}
 	if bio != nil {
 		updates["bio"] = *bio
@@ -146,9 +143,6 @@ func (r *userRepository) UpdateUser(ctx context.Context, id int, name, email, bi
 			Where("id = ?", id).
 			Updates(updates)
 		if res.Error != nil {
-			if errors.Is(res.Error, gorm.ErrDuplicatedKey) {
-				return nil, AlreadyExistsf("user with email %q", *email)
-			}
 			return nil, Wrap(res.Error, "update user %d", id)
 		}
 		if res.RowsAffected == 0 {
@@ -170,12 +164,16 @@ func userToProto(m *model.User) *user.User {
 	if m == nil {
 		return nil
 	}
-	return &user.User{
+	out := &user.User{
 		Id:    int32(m.Id),
 		Name:  m.Name,
 		Email: m.Email,
 		Bio:   m.Bio,
 	}
+	if m.Role != "" {
+		out.Role = m.Role
+	}
+	return out
 }
 
 func userToPublicProto(m *model.User) *user.PublicUser {

@@ -32,6 +32,7 @@ var (
 	ErrRefreshTokenAlreadyRevoked = errors.New("refresh token already revoked")
 	ErrRefreshTokenRevokeFailed   = errors.New("refresh token revoke failed")
 	ErrRefreshTokenCreateFailed   = errors.New("refresh token create failed")
+	ErrFileStorageNotConfigured   = errors.New("file storage is not configured")
 )
 
 func Requiredf(field string) error {

@@ -55,6 +55,7 @@ func (r *categoryRepository) GetCategories(ctx context.Context, req *category.Ge
 
 	var rows []model.Category
 	if err := r.db.WithContext(ctx).
+		Preload("SubCategories").
 		Order("id ASC").
 		Find(&rows).Error; err != nil {
 		return nil, Wrap(err, "list categories")
@@ -64,7 +65,7 @@ func (r *categoryRepository) GetCategories(ctx context.Context, req *category.Ge
 	for i := range rows {
 		out = append(out, categoryToProto(&rows[i]))
 	}
-	return &category.GetCategoriesResponse{Categories: out}, nil
+	return &category.GetCategoriesResponse{Data: out}, nil
 }
 
 func (r *categoryRepository) DeleteCategory(ctx context.Context, req *category.DeleteCategoryRequest) (*emptypb.Empty, error) {
@@ -125,9 +126,6 @@ func (r *categoryRepository) CreateSubCategory(ctx context.Context, req *categor
 		return nil, Wrap(err, "create subcategory")
 	}
 
-	if err := r.db.WithContext(ctx).Preload("Category").First(m, m.Id).Error; err != nil {
-		return nil, Wrap(err, "reload subcategory %d", m.Id)
-	}
 	return subCategoryToProto(m), nil
 }
 
@@ -163,7 +161,11 @@ func categoryToProto(m *model.Category) *category.Category {
 	if m == nil {
 		return nil
 	}
-	return &category.Category{Id: int32(m.Id), Name: m.Name}
+	out := &category.Category{Id: int32(m.Id), Name: m.Name}
+	for i := range m.SubCategories {
+		out.SubCategories = append(out.SubCategories, subCategoryToProto(&m.SubCategories[i]))
+	}
+	return out
 }
 
 func subCategoryToProto(m *model.SubCategory) *category.SubCategory {

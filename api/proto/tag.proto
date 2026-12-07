@@ -8,8 +8,9 @@ import "google/protobuf/empty.proto";
 
 service TagService {
   rpc CreateTag(CreateTagRequest) returns (Tag);
-  rpc GetTags(GetTagsRequest)   returns (GetTagsResponse);
   rpc DeleteTag(DeleteTagRequest) returns (google.protobuf.Empty);
+
+  rpc GetTags(GetTagsRequest)   returns (GetTagsResponse);
 }
 
 message Tag {
@@ -26,7 +27,7 @@ message GetTagsRequest {
 }
 
 message GetTagsResponse {
-  repeated Tag tags = 1;
+  repeated Tag data = 1;
 }
 
 message DeleteTagRequest {

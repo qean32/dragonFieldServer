@@ -1,8 +1,6 @@
 package model
 
-import (
-	"time"
-)
+import "time"
 
 const (
 	RoleUser  = "user"
@@ -15,17 +13,17 @@ type IdType struct {
 
 type Category struct {
 	IdType
-	Name string `json:"name" gorm:"not null;size:255"`
+	Name string `json:"name" gorm:"not null;size:255;uniqueIndex"`
 
 	SubCategories []SubCategory `json:"subCategories,omitempty" gorm:"foreignKey:CategoryId"`
 }
 
 type SubCategory struct {
 	IdType
-	Name string `json:"name" gorm:"not null;size:255"`
+	Name string `json:"name" gorm:"not null;size:255;uniqueIndex:idx_subcategory_category_name,priority:2"`
 
-	CategoryId int       `json:"categoryId"    gorm:"index;not null"`
-	Category   *Category `json:"category,omitempty"    gorm:"foreignKey:CategoryId"`
+	CategoryId int       `json:"categoryId" gorm:"index;not null;uniqueIndex:idx_subcategory_category_name,priority:1"`
+	Category   *Category `json:"category,omitempty" gorm:"foreignKey:CategoryId"`
 }
 
 type Card struct {
@@ -35,7 +33,7 @@ type Card struct {
 	SubCategoryId int `json:"subCategoryId" gorm:"index;not null"`
 	AuthorId      int `json:"authorId"      gorm:"index;not null"`
 
-	Attributes map[string]any `gorm:"serializer:json;type:jsonb"`
+	Attributes map[string]any `json:"attributes" gorm:"serializer:json;type:jsonb"`
 
 	Category    *Category    `json:"category,omitempty"    gorm:"foreignKey:CategoryId"`
 	SubCategory *SubCategory `json:"subCategory,omitempty" gorm:"foreignKey:SubCategoryId"`
@@ -63,11 +61,11 @@ type Tag struct {
 type RefreshToken struct {
 	IdType
 	UserId     int        `json:"userId"     gorm:"index;not null"`
-	TokenHash  string     `json:"-"          gorm:"not null;uniqueIndex;size:64"` // SHA-256 hex
-	Family     string     `json:"-"          gorm:"index;not null;size:36"`       // UUID семьи (цепочки ротаций)
+	TokenHash  string     `json:"-"          gorm:"not null;uniqueIndex;size:64"`
+	Family     string     `json:"-"          gorm:"index;not null;size:36"`
 	ExpiresAt  time.Time  `json:"expiresAt"  gorm:"not null;index"`
 	RevokedAt  *time.Time `json:"revokedAt,omitempty"`
-	ReplacedBy string     `json:"-"          gorm:"size:64"` // хеш следующего токена (для детекта replay)
+	ReplacedBy string     `json:"-"          gorm:"size:64"`
 	CreatedAt  time.Time  `json:"createdAt"`
 }
 

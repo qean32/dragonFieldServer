@@ -1,0 +1,4 @@
+psql -h localhost -U postgres -d dragonfielddb -c "\dt"
+psql -h localhost -U postgres -d dragonfielddb -c "SELECT COUNT(*) FROM categories;"
+psql -h localhost -U postgres -d dragonfielddb -c "SELECT COUNT(*) FROM sub_categories;"
+psql -h localhost -U postgres -d dragonfielddb -c "SELECT COUNT(*) FROM tags;"

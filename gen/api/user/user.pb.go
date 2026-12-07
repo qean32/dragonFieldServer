@@ -161,7 +161,6 @@ type UpdateUserRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Name          *string                `protobuf:"bytes,2,opt,name=name,proto3,oneof" json:"name,omitempty"`
 	Bio           *string                `protobuf:"bytes,4,opt,name=bio,proto3,oneof" json:"bio,omitempty"`
-	Email         *string                `protobuf:"bytes,3,opt,name=email,proto3,oneof" json:"email,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -206,13 +205,6 @@ func (x *UpdateUserRequest) GetName() string {
 func (x *UpdateUserRequest) GetBio() string {
 	if x != nil && x.Bio != nil {
 		return *x.Bio
-	}
-	return ""
-}
-
-func (x *UpdateUserRequest) GetEmail() string {
-	if x != nil && x.Email != nil {
-		return *x.Email
 	}
 	return ""
 }
@@ -323,7 +315,7 @@ func (x *GetUsersRequest) GetSearch() string {
 
 type GetUsersResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Users         []*PublicUser          `protobuf:"bytes,1,rep,name=users,proto3" json:"users,omitempty"`
+	Data          []*PublicUser          `protobuf:"bytes,1,rep,name=data,proto3" json:"data,omitempty"`
 	Total         int32                  `protobuf:"varint,2,opt,name=total,proto3" json:"total,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -359,9 +351,9 @@ func (*GetUsersResponse) Descriptor() ([]byte, []int) {
 	return file_user_proto_rawDescGZIP(), []int{5}
 }
 
-func (x *GetUsersResponse) GetUsers() []*PublicUser {
+func (x *GetUsersResponse) GetData() []*PublicUser {
 	if x != nil {
-		return x.Users
+		return x.Data
 	}
 	return nil
 }
@@ -389,28 +381,25 @@ const file_user_proto_rawDesc = "" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x14\n" +
 	"\x05email\x18\x03 \x01(\tR\x05email\x12\x10\n" +
 	"\x03bio\x18\x04 \x01(\tR\x03bio\x12\x12\n" +
-	"\x04role\x18\x05 \x01(\tR\x04role\"y\n" +
+	"\x04role\x18\x05 \x01(\tR\x04role\"T\n" +
 	"\x11UpdateUserRequest\x12\x17\n" +
 	"\x04name\x18\x02 \x01(\tH\x00R\x04name\x88\x01\x01\x12\x15\n" +
-	"\x03bio\x18\x04 \x01(\tH\x01R\x03bio\x88\x01\x01\x12\x19\n" +
-	"\x05email\x18\x03 \x01(\tH\x02R\x05email\x88\x01\x01B\a\n" +
+	"\x03bio\x18\x04 \x01(\tH\x01R\x03bio\x88\x01\x01B\a\n" +
 	"\x05_nameB\x06\n" +
-	"\x04_bioB\b\n" +
-	"\x06_email\" \n" +
+	"\x04_bio\" \n" +
 	"\x0eGetUserRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x05R\x02id\"a\n" +
 	"\x0fGetUsersRequest\x12\x12\n" +
 	"\x04skip\x18\x01 \x01(\x05R\x04skip\x12\x12\n" +
 	"\x04take\x18\x02 \x01(\x05R\x04take\x12\x1b\n" +
 	"\x06search\x18\x03 \x01(\tH\x00R\x06search\x88\x01\x01B\t\n" +
-	"\a_search\"P\n" +
-	"\x10GetUsersResponse\x12&\n" +
-	"\x05users\x18\x01 \x03(\v2\x10.user.PublicUserR\x05users\x12\x14\n" +
-	"\x05total\x18\x02 \x01(\x05R\x05total2\xae\x01\n" +
-	"\vUserService\x121\n" +
+	"\a_search\"N\n" +
+	"\x10GetUsersResponse\x12$\n" +
+	"\x04data\x18\x01 \x03(\v2\x10.user.PublicUserR\x04data\x12\x14\n" +
+	"\x05total\x18\x02 \x01(\x05R\x05total2\xb4\x01\n" +
+	"\vUserService\x127\n" +
 	"\n" +
-	"UpdateUser\x12\x17.user.UpdateUserRequest\x1a\n" +
-	".user.User\x121\n" +
+	"UpdateUser\x12\x17.user.UpdateUserRequest\x1a\x10.user.PublicUser\x121\n" +
 	"\aGetUser\x12\x14.user.GetUserRequest\x1a\x10.user.PublicUser\x129\n" +
 	"\bGetUsers\x12\x15.user.GetUsersRequest\x1a\x16.user.GetUsersResponseB\fZ\n" +
 	"/user;userb\x06proto3"
@@ -437,11 +426,11 @@ var file_user_proto_goTypes = []any{
 	(*GetUsersResponse)(nil),  // 5: user.GetUsersResponse
 }
 var file_user_proto_depIdxs = []int32{
-	0, // 0: user.GetUsersResponse.users:type_name -> user.PublicUser
+	0, // 0: user.GetUsersResponse.data:type_name -> user.PublicUser
 	2, // 1: user.UserService.UpdateUser:input_type -> user.UpdateUserRequest
 	3, // 2: user.UserService.GetUser:input_type -> user.GetUserRequest
 	4, // 3: user.UserService.GetUsers:input_type -> user.GetUsersRequest
-	1, // 4: user.UserService.UpdateUser:output_type -> user.User
+	0, // 4: user.UserService.UpdateUser:output_type -> user.PublicUser
 	0, // 5: user.UserService.GetUser:output_type -> user.PublicUser
 	5, // 6: user.UserService.GetUsers:output_type -> user.GetUsersResponse
 	4, // [4:7] is the sub-list for method output_type

@@ -5,7 +5,8 @@ package user;
 option go_package = "/user;user";
 
 service UserService {
-  rpc UpdateUser(UpdateUserRequest)       returns (User);
+  rpc UpdateUser(UpdateUserRequest) returns (PublicUser);
+
   rpc GetUser(GetUserRequest) returns (PublicUser);
   rpc GetUsers(GetUsersRequest) returns (GetUsersResponse);
 }
@@ -23,7 +24,6 @@ message User {
 message UpdateUserRequest {
   optional string name = 2;
   optional string bio = 4;
-  optional string email = 3;
 }
 
 message GetUserRequest {
@@ -38,6 +38,6 @@ message GetUsersRequest {
 }
 
 message GetUsersResponse {
-  repeated PublicUser users = 1;
+  repeated PublicUser data = 1;
   int32 total = 2;
 }

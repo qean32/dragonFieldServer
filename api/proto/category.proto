@@ -8,8 +8,9 @@ import "google/protobuf/empty.proto";
 
 service CategoryService {
   rpc CreateCategory(CreateCategoryRequest) returns (Category);
-  rpc GetCategories(GetCategoriesRequest) returns (GetCategoriesResponse);
   rpc DeleteCategory(DeleteCategoryRequest) returns (google.protobuf.Empty);
+
+  rpc GetCategories(GetCategoriesRequest) returns (GetCategoriesResponse);
 
   rpc CreateSubCategory(CreateSubCategoryRequest) returns (SubCategory);
   rpc DeleteSubCategory(DeleteSubCategoryRequest) returns (google.protobuf.Empty);
@@ -18,7 +19,7 @@ service CategoryService {
 message Category {
   int32 id = 1;
   string name = 2;
-  repeated SubCategory sub_categories = 3;  // ← вложенные подкатегории
+  repeated SubCategory sub_categories = 3;
 }
 
 message SubCategory {
@@ -31,10 +32,10 @@ message CreateCategoryRequest {
   string name = 1;
 }
 
-message GetCategoriesRequest {}  // пустой запрос (раньше RPC был без аргументов — так тоже можно, но лучше явный message)
+message GetCategoriesRequest {}
 
 message GetCategoriesResponse {
-  repeated Category categories = 1;
+  repeated Category data = 1;
 }
 
 message DeleteCategoryRequest {

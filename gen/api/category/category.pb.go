@@ -26,7 +26,7 @@ type Category struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            int32                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
 	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	SubCategories []*SubCategory         `protobuf:"bytes,3,rep,name=sub_categories,json=subCategories,proto3" json:"sub_categories,omitempty"` // ← вложенные подкатегории
+	SubCategories []*SubCategory         `protobuf:"bytes,3,rep,name=sub_categories,json=subCategories,proto3" json:"sub_categories,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -224,7 +224,7 @@ func (*GetCategoriesRequest) Descriptor() ([]byte, []int) {
 
 type GetCategoriesResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Categories    []*Category            `protobuf:"bytes,1,rep,name=categories,proto3" json:"categories,omitempty"`
+	Data          []*Category            `protobuf:"bytes,1,rep,name=data,proto3" json:"data,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -259,9 +259,9 @@ func (*GetCategoriesResponse) Descriptor() ([]byte, []int) {
 	return file_category_proto_rawDescGZIP(), []int{4}
 }
 
-func (x *GetCategoriesResponse) GetCategories() []*Category {
+func (x *GetCategoriesResponse) GetData() []*Category {
 	if x != nil {
-		return x.Categories
+		return x.Data
 	}
 	return nil
 }
@@ -422,11 +422,9 @@ const file_category_proto_rawDesc = "" +
 	"categoryId\"+\n" +
 	"\x15CreateCategoryRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\"\x16\n" +
-	"\x14GetCategoriesRequest\"K\n" +
-	"\x15GetCategoriesResponse\x122\n" +
-	"\n" +
-	"categories\x18\x01 \x03(\v2\x12.category.CategoryR\n" +
-	"categories\"'\n" +
+	"\x14GetCategoriesRequest\"?\n" +
+	"\x15GetCategoriesResponse\x12&\n" +
+	"\x04data\x18\x01 \x03(\v2\x12.category.CategoryR\x04data\"'\n" +
 	"\x15DeleteCategoryRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x05R\x02id\"O\n" +
 	"\x18CreateSubCategoryRequest\x12\x1f\n" +
@@ -436,9 +434,9 @@ const file_category_proto_rawDesc = "" +
 	"\x18DeleteSubCategoryRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x05R\x02id2\x96\x03\n" +
 	"\x0fCategoryService\x12E\n" +
-	"\x0eCreateCategory\x12\x1f.category.CreateCategoryRequest\x1a\x12.category.Category\x12P\n" +
-	"\rGetCategories\x12\x1e.category.GetCategoriesRequest\x1a\x1f.category.GetCategoriesResponse\x12I\n" +
-	"\x0eDeleteCategory\x12\x1f.category.DeleteCategoryRequest\x1a\x16.google.protobuf.Empty\x12N\n" +
+	"\x0eCreateCategory\x12\x1f.category.CreateCategoryRequest\x1a\x12.category.Category\x12I\n" +
+	"\x0eDeleteCategory\x12\x1f.category.DeleteCategoryRequest\x1a\x16.google.protobuf.Empty\x12P\n" +
+	"\rGetCategories\x12\x1e.category.GetCategoriesRequest\x1a\x1f.category.GetCategoriesResponse\x12N\n" +
 	"\x11CreateSubCategory\x12\".category.CreateSubCategoryRequest\x1a\x15.category.SubCategory\x12O\n" +
 	"\x11DeleteSubCategory\x12\".category.DeleteSubCategoryRequest\x1a\x16.google.protobuf.EmptyB\x14Z\x12/category;categoryb\x06proto3"
 
@@ -468,15 +466,15 @@ var file_category_proto_goTypes = []any{
 }
 var file_category_proto_depIdxs = []int32{
 	1, // 0: category.Category.sub_categories:type_name -> category.SubCategory
-	0, // 1: category.GetCategoriesResponse.categories:type_name -> category.Category
+	0, // 1: category.GetCategoriesResponse.data:type_name -> category.Category
 	2, // 2: category.CategoryService.CreateCategory:input_type -> category.CreateCategoryRequest
-	3, // 3: category.CategoryService.GetCategories:input_type -> category.GetCategoriesRequest
-	5, // 4: category.CategoryService.DeleteCategory:input_type -> category.DeleteCategoryRequest
+	5, // 3: category.CategoryService.DeleteCategory:input_type -> category.DeleteCategoryRequest
+	3, // 4: category.CategoryService.GetCategories:input_type -> category.GetCategoriesRequest
 	6, // 5: category.CategoryService.CreateSubCategory:input_type -> category.CreateSubCategoryRequest
 	7, // 6: category.CategoryService.DeleteSubCategory:input_type -> category.DeleteSubCategoryRequest
 	0, // 7: category.CategoryService.CreateCategory:output_type -> category.Category
-	4, // 8: category.CategoryService.GetCategories:output_type -> category.GetCategoriesResponse
-	8, // 9: category.CategoryService.DeleteCategory:output_type -> google.protobuf.Empty
+	8, // 8: category.CategoryService.DeleteCategory:output_type -> google.protobuf.Empty
+	4, // 9: category.CategoryService.GetCategories:output_type -> category.GetCategoriesResponse
 	1, // 10: category.CategoryService.CreateSubCategory:output_type -> category.SubCategory
 	8, // 11: category.CategoryService.DeleteSubCategory:output_type -> google.protobuf.Empty
 	7, // [7:12] is the sub-list for method output_type

@@ -8,12 +8,13 @@ import "google/protobuf/empty.proto";
 import "user.proto";
 
 service UserService {
-  rpc Registration(RegistrationRequest)   returns (AuthResponse);
+  rpc Registration(RegistrationRequest) returns (AuthResponse);
+  rpc Auth(AuthRequest) returns (AuthResponse);
+  rpc Logout(LogoutRequest) returns (google.protobuf.Empty);
+  rpc Refresh(RefreshRequest) returns (AuthResponse);
+
   rpc ResetPassword(ResetPasswordRequest) returns (google.protobuf.Empty);
   rpc ChangePassword(ChangePasswordRequest) returns (google.protobuf.Empty);
-  rpc Auth(AuthRequest) returns (AuthResponse);
-  rpc Refresh(RefreshRequest) returns (AuthResponse);
-  rpc Logout(LogoutRequest) returns (google.protobuf.Empty);
 }
 
 message AuthResponse {

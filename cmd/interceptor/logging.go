@@ -9,7 +9,6 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-// Logging —unary interceptor для структурированного логирования RPC-запросов.
 func Logging(log *slog.Logger) grpc.UnaryServerInterceptor {
 	return func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
 		start := time.Now()

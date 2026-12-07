@@ -13,40 +13,62 @@ import (
 )
 
 var publicMethods = map[string]bool{
-	"/auth.UserService/Registration": true,
-	"/auth.UserService/Auth":         true,
-	"/auth.UserService/Refresh":      true,
-	"/grpc.health.v1.Health/Check":   true,
+	"/auth.UserService/Registration":  true,
+	"/auth.UserService/Auth":          true,
+	"/auth.UserService/Refresh":       true,
+	"/auth.UserService/ResetPassword": true,
+
+	"/user.UserService/GetUser":  true,
+	"/user.UserService/GetUsers": true,
+
+	"/category.CategoryService/GetCategories": true,
+
+	"/tag.TagService/GetTags": true,
+
+	"/card.CardService/GetCard":  true,
+	"/card.CardService/GetCards": true,
+
+	"/grpc.health.v1.Health/Check": true,
 }
 
-func UnaryAuthInterceptor(
-	ctx context.Context,
-	req interface{},
-	info *grpc.UnaryServerInfo,
-	handler grpc.UnaryHandler,
-) (interface{}, error) {
+func UnaryAuthInterceptor(jwt *JWTManager, log *slog.Logger) grpc.UnaryServerInterceptor {
+	return func(
+		ctx context.Context,
+		req any,
+		info *grpc.UnaryServerInfo,
+		handler grpc.UnaryHandler,
+	) (any, error) {
+		if _, ok := publicMethods[info.FullMethod]; ok {
+			return handler(ctx, req)
+		}
 
-	if publicMethods[info.FullMethod] {
+		md, ok := metadata.FromIncomingContext(ctx)
+		if !ok {
+			return nil, status.Error(codes.Unauthenticated, "missing metadata")
+		}
+
+		tokens := md.Get("authorization")
+		if len(tokens) == 0 {
+			return nil, status.Error(codes.Unauthenticated, "missing token")
+		}
+
+		const prefix = "Bearer "
+		raw := tokens[0]
+		if !strings.HasPrefix(raw, prefix) {
+			return nil, status.Error(codes.Unauthenticated, "invalid authorization header")
+		}
+		tokenStr := strings.TrimSpace(raw[len(prefix):])
+		if tokenStr == "" {
+			return nil, status.Error(codes.Unauthenticated, "invalid authorization header")
+		}
+
+		claims, err := jwt.ParseToken(tokenStr)
+		if err != nil {
+			log.Warn("auth: token parse failed", "error", err, "method", info.FullMethod)
+			return nil, status.Error(codes.Unauthenticated, "invalid token")
+		}
+
+		ctx = WithUserID(ctx, claims.UserId)
 		return handler(ctx, req)
 	}
-
-	md, ok := metadata.FromIncomingContext(ctx)
-	if !ok {
-		return nil, status.Error(codes.Unauthenticated, "missing metadata")
-	}
-
-	tokens := md["authorization"]
-	if len(tokens) == 0 {
-		return nil, status.Error(codes.Unauthenticated, "missing token")
-	}
-
-	tokenStr := strings.TrimPrefix(tokens[0], "Bearer ")
-	claims, err := ParseToken(tokenStr)
-	if err != nil {
-		slog.Warn("auth: token parse failed", "error", err)
-		return nil, status.Error(codes.Unauthenticated, "invalid token")
-	}
-
-	ctx = WithUserID(ctx, claims.UserId)
-	return handler(ctx, req)
 }

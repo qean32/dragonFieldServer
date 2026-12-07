@@ -13,10 +13,17 @@ import "category.proto";
 
 service CardService {
   rpc CreateCard(CreateCardRequest) returns (Card);
-  rpc GetCard(GetCardRequest) returns (Card);
-  rpc GetCards(GetCardsRequest) returns (GetCardsResponse);
   rpc UpdateCard(UpdateCardRequest) returns (Card);
   rpc DeleteCard(DeleteCardRequest) returns (google.protobuf.Empty);
+
+  rpc GetCard(GetCardRequest) returns (Card);
+  rpc GetCards(GetCardsRequest) returns (GetCardsResponse);
+}
+
+message FileUpload {
+  string filename = 1;
+  string mime_type = 2;
+  bytes content = 3;
 }
 
 message Card {
@@ -50,17 +57,17 @@ message CreateCardRequest {
   int32 category_id = 1;
   int32 sub_category_id = 2;
 
-  string name = 4;
-  string subtitle = 5;
-  string description = 6;
+  string name = 3;
+  string subtitle = 4;
+  string description = 5;
 
-  string label = 7;
-  repeated string gallery = 8;
+  FileUpload label = 6;
+  repeated FileUpload gallery = 7;
 
-  repeated int32 tag_ids = 9;     
-  repeated int32 related_ids = 11;
+  repeated int32 tag_ids = 8;
+  repeated int32 related_ids = 9;
 
-  google.protobuf.Struct attributes = 12;
+  google.protobuf.Struct attributes = 10;
 }
 
 message GetCardRequest {
@@ -73,14 +80,14 @@ message GetCardsRequest {
 
   optional int32 category_id = 3;
   optional int32 sub_category_id = 4;
-  optional int32 author_id = 5;
   optional string search = 6;
+  optional int32 author_id = 5;
 
   repeated int32 tag_ids = 7;
 }
 
 message GetCardsResponse {
-  repeated Card cards = 1;
+  repeated Card data = 1;
   int32 total = 2;
 }
 
@@ -94,8 +101,8 @@ message UpdateCardRequest {
   optional string subtitle = 6;
   optional string description = 7;
 
-  optional string label = 8;
-  repeated string gallery = 9;
+  optional FileUpload label = 8;
+  repeated FileUpload gallery = 9;
 
   repeated int32 tag_ids = 10;
   repeated int32 related_ids = 11;

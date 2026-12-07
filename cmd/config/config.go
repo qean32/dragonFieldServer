@@ -1,22 +1,27 @@
 package config
 
 import (
+	"errors"
 	"os"
 	"strconv"
 	"time"
 )
 
-// Config — конфигурация сервера, загружаемая из окружения.
 type Config struct {
-	// Адрес для прослушивания gRPC (например, ":50051").
-	Addr string
-	// Режим отладки (включает подробное логирование).
-	Debug bool
-	// Таймаут graceful shutdown.
+	Addr            string
+	Debug           bool
 	ShutdownTimeout time.Duration
-	// Максимальный размер страницы для ListUsers.
-	MaxPageSize int
+	MaxPageSize     int
+	StorageDir      string
+	StorageBaseURL  string
+	JWTSecret       string
+	AccessTokenTTL  time.Duration
 }
+
+const (
+	minJWTSecretLen  = 32
+	defaultJWTSecret = "dev-only-secret-change-me-in-production-32b"
+)
 
 func Load() Config {
 	addr := os.Getenv("GRPC_ADDR")
@@ -40,10 +45,52 @@ func Load() Config {
 		}
 	}
 
+	storageDir := os.Getenv("STORAGE_DIR")
+	if storageDir == "" {
+		storageDir = "./uploads"
+	}
+
+	storageBaseURL := os.Getenv("STORAGE_BASE_URL")
+	if storageBaseURL == "" {
+		storageBaseURL = "/uploads"
+	}
+
+	jwtSecret := os.Getenv("JWT_SECRET")
+	if jwtSecret == "" {
+		jwtSecret = defaultJWTSecret
+	}
+
+	accessTTL := 15 * time.Minute
+	if v := os.Getenv("JWT_ACCESS_TTL"); v != "" {
+		if d, err := time.ParseDuration(v); err == nil && d > 0 {
+			accessTTL = d
+		}
+	}
+
 	return Config{
 		Addr:            addr,
 		Debug:           debug,
 		ShutdownTimeout: shutdownTimeout,
 		MaxPageSize:     maxPageSize,
+		StorageDir:      storageDir,
+		StorageBaseURL:  storageBaseURL,
+		JWTSecret:       jwtSecret,
+		AccessTokenTTL:  accessTTL,
 	}
+}
+
+func (c Config) Validate() error {
+	if len(c.JWTSecret) < minJWTSecretLen {
+		return errors.New("config: JWT_SECRET must be at least 32 bytes")
+	}
+	if c.Addr == "" {
+		return errors.New("config: GRPC_ADDR is empty")
+	}
+	if c.StorageDir == "" {
+		return errors.New("config: STORAGE_DIR is empty")
+	}
+	if c.ShutdownTimeout <= 0 {
+		return errors.New("config: SHUTDOWN_TIMEOUT must be positive")
+	}
+	return nil
 }

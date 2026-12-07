@@ -66,7 +66,7 @@ func (r *tagRepository) GetTags(ctx context.Context, req *tag.GetTagsRequest) (*
 		out = append(out, tagToProto(&rows[i]))
 	}
 
-	return &tag.GetTagsResponse{Tags: out}, nil
+	return &tag.GetTagsResponse{Data: out}, nil
 }
 
 func (r *tagRepository) DeleteTag(ctx context.Context, req *tag.DeleteTagRequest) (*emptypb.Empty, error) {
