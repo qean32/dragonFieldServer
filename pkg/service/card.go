@@ -96,6 +96,36 @@ func (s *CardServer) DeleteCard(ctx context.Context, req *card.DeleteCardRequest
 	return out, nil
 }
 
+func (s *CardServer) CreateComment(ctx context.Context, req *card.CreateCommentRequest) (*card.Comment, error) {
+	if req == nil || req.GetCardId() == 0 {
+		return nil, status.Error(codes.InvalidArgument, "card_id required")
+	}
+
+	out, err := s.repo.CreateComment(ctx, req)
+	if err != nil {
+		return nil, cardError(err)
+	}
+	if out == nil {
+		return nil, status.Error(codes.Internal, "empty comment response")
+	}
+	return out, nil
+}
+
+func (s *CardServer) DeleteComment(ctx context.Context, req *card.DeleteCommentRequest) (*emptypb.Empty, error) {
+	if req == nil || req.GetId() == 0 {
+		return nil, status.Error(codes.InvalidArgument, "id required")
+	}
+
+	out, err := s.repo.DeleteComment(ctx, req)
+	if err != nil {
+		return nil, cardError(err)
+	}
+	if out == nil {
+		out = &emptypb.Empty{}
+	}
+	return out, nil
+}
+
 func cardError(err error) error {
 	if err == nil {
 		return nil

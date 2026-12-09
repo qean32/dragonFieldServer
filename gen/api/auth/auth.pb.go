@@ -398,7 +398,7 @@ const file_auth_proto_rawDesc = "" +
 	"\x05email\x18\x01 \x01(\tR\x05email\"3\n" +
 	"\x15ChangePasswordRequest\x12\x1a\n" +
 	"\bpassword\x18\x03 \x01(\tR\bpassword2\xf3\x02\n" +
-	"\vUserService\x12=\n" +
+	"\vAuthService\x12=\n" +
 	"\fRegistration\x12\x19.auth.RegistrationRequest\x1a\x12.auth.AuthResponse\x12-\n" +
 	"\x04Auth\x12\x11.auth.AuthRequest\x1a\x12.auth.AuthResponse\x125\n" +
 	"\x06Logout\x12\x13.auth.LogoutRequest\x1a\x16.google.protobuf.Empty\x123\n" +
@@ -433,18 +433,18 @@ var file_auth_proto_goTypes = []any{
 }
 var file_auth_proto_depIdxs = []int32{
 	7, // 0: auth.AuthResponse.user:type_name -> user.User
-	3, // 1: auth.UserService.Registration:input_type -> auth.RegistrationRequest
-	4, // 2: auth.UserService.Auth:input_type -> auth.AuthRequest
-	2, // 3: auth.UserService.Logout:input_type -> auth.LogoutRequest
-	1, // 4: auth.UserService.Refresh:input_type -> auth.RefreshRequest
-	5, // 5: auth.UserService.ResetPassword:input_type -> auth.ResetPasswordRequest
-	6, // 6: auth.UserService.ChangePassword:input_type -> auth.ChangePasswordRequest
-	0, // 7: auth.UserService.Registration:output_type -> auth.AuthResponse
-	0, // 8: auth.UserService.Auth:output_type -> auth.AuthResponse
-	8, // 9: auth.UserService.Logout:output_type -> google.protobuf.Empty
-	0, // 10: auth.UserService.Refresh:output_type -> auth.AuthResponse
-	8, // 11: auth.UserService.ResetPassword:output_type -> google.protobuf.Empty
-	8, // 12: auth.UserService.ChangePassword:output_type -> google.protobuf.Empty
+	3, // 1: auth.AuthService.Registration:input_type -> auth.RegistrationRequest
+	4, // 2: auth.AuthService.Auth:input_type -> auth.AuthRequest
+	2, // 3: auth.AuthService.Logout:input_type -> auth.LogoutRequest
+	1, // 4: auth.AuthService.Refresh:input_type -> auth.RefreshRequest
+	5, // 5: auth.AuthService.ResetPassword:input_type -> auth.ResetPasswordRequest
+	6, // 6: auth.AuthService.ChangePassword:input_type -> auth.ChangePasswordRequest
+	0, // 7: auth.AuthService.Registration:output_type -> auth.AuthResponse
+	0, // 8: auth.AuthService.Auth:output_type -> auth.AuthResponse
+	8, // 9: auth.AuthService.Logout:output_type -> google.protobuf.Empty
+	0, // 10: auth.AuthService.Refresh:output_type -> auth.AuthResponse
+	8, // 11: auth.AuthService.ResetPassword:output_type -> google.protobuf.Empty
+	8, // 12: auth.AuthService.ChangePassword:output_type -> google.protobuf.Empty
 	7, // [7:13] is the sub-list for method output_type
 	1, // [1:7] is the sub-list for method input_type
 	1, // [1:1] is the sub-list for extension type_name

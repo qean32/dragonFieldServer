@@ -1,6 +1,10 @@
 package model
 
-import "time"
+import (
+	"time"
+
+	"gorm.io/datatypes"
+)
 
 const (
 	RoleUser  = "user"
@@ -33,7 +37,7 @@ type Card struct {
 	SubCategoryId int `json:"subCategoryId" gorm:"index;not null"`
 	AuthorId      int `json:"authorId"      gorm:"index;not null"`
 
-	Attributes map[string]any `json:"attributes" gorm:"serializer:json;type:jsonb"`
+	Attributes datatypes.JSON `gorm:"type:jsonb" json:"attributes"`
 
 	Category    *Category    `json:"category,omitempty"    gorm:"foreignKey:CategoryId"`
 	SubCategory *SubCategory `json:"subCategory,omitempty" gorm:"foreignKey:SubCategoryId"`
@@ -46,8 +50,24 @@ type Card struct {
 	Label   string   `json:"label" gorm:"size:255"`
 	Gallery []string `json:"gallery" gorm:"serializer:json;type:jsonb"`
 
-	Tags    []Tag  `json:"tags" gorm:"many2many:card_tags;constraint:OnDelete:CASCADE;"`
-	Related []Card `json:"related,omitempty" gorm:"many2many:card_related;constraint:OnDelete:CASCADE;"`
+	Tags     []Tag     `json:"tags" gorm:"many2many:card_tags;constraint:OnDelete:CASCADE;"`
+	Related  []Card    `json:"related,omitempty" gorm:"many2many:card_related;constraint:OnDelete:CASCADE;"`
+	Comments []Comment `json:"comments,omitempty" gorm:"foreignKey:CardId;constraint:OnDelete:CASCADE;"`
+
+	CreatedAt time.Time `json:"createdAt"`
+	UpdatedAt time.Time `json:"updatedAt"`
+}
+
+type Comment struct {
+	IdType
+
+	AuthorId int   `json:"authorId" gorm:"index;not null"`
+	CardId   int   `json:"cardId"   gorm:"index;not null"`
+	Author   *User `json:"author,omitempty" gorm:"foreignKey:AuthorId"`
+	Card     *Card `json:"card,omitempty"   gorm:"foreignKey:CardId"`
+
+	Message string   `json:"message" gorm:"not null;type:text"`
+	Files   []string `json:"files"   gorm:"serializer:json;type:jsonb"`
 
 	CreatedAt time.Time `json:"createdAt"`
 	UpdatedAt time.Time `json:"updatedAt"`

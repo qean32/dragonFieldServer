@@ -10,12 +10,18 @@ import (
 	"dragonfieldserver/pkg/model"
 )
 
+const (
+	defaultTake = 20
+	maxTake     = 100
+)
+
 type UserRepository interface {
 	GetUser(ctx context.Context, id int) (*model.User, error)
 	CreateUser(ctx context.Context, name, email, passwordHash string) (*model.User, error)
 	GetUsers(ctx context.Context, req *user.GetUsersRequest) ([]model.User, int64, error)
 	UpdateUser(ctx context.Context, id int, name, bio *string) (*model.User, error)
 	GetUserByEmail(ctx context.Context, email string) (*model.User, error)
+	GetPublicUser(ctx context.Context, id int) (*user.PublicUser, error)
 }
 
 type userRepository struct {
@@ -85,6 +91,26 @@ func (r *userRepository) GetUser(ctx context.Context, id int) (*model.User, erro
 	return &m, nil
 }
 
+func (r *userRepository) GetPublicUser(ctx context.Context, id int) (*user.PublicUser, error) {
+	if id == 0 {
+		return nil, Requiredf("id")
+	}
+
+	var m model.User
+	err := r.db.WithContext(ctx).Select("id", "name", "bio").First(&m, id).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, NotFoundf("user %d", id)
+	}
+	if err != nil {
+		return nil, Wrap(err, "get public user %d", id)
+	}
+	return &user.PublicUser{
+		Id:   int32(m.Id),
+		Name: m.Name,
+		Bio:  m.Bio,
+	}, nil
+}
+
 func (r *userRepository) GetUsers(ctx context.Context, req *user.GetUsersRequest) ([]model.User, int64, error) {
 	if req == nil {
 		return nil, 0, ErrReqNil
@@ -96,10 +122,10 @@ func (r *userRepository) GetUsers(ctx context.Context, req *user.GetUsersRequest
 	}
 	take := int(req.GetTake())
 	if take <= 0 {
-		take = 20
+		take = defaultTake
 	}
-	if take > 100 {
-		take = 100
+	if take > 30 {
+		take = maxTake
 	}
 
 	q := r.db.WithContext(ctx).Model(&model.User{})
@@ -174,4 +200,15 @@ func userToProto(m *model.User) *user.User {
 		out.Role = m.Role
 	}
 	return out
+}
+
+func userToPublicProto(m *model.User) *user.PublicUser {
+	if m == nil {
+		return nil
+	}
+	return &user.PublicUser{
+		Id:   int32(m.Id),
+		Name: m.Name,
+		Bio:  m.Bio,
+	}
 }

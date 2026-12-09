@@ -2,11 +2,13 @@ package repository
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 
 	"google.golang.org/protobuf/types/known/emptypb"
 	"google.golang.org/protobuf/types/known/structpb"
 	"google.golang.org/protobuf/types/known/timestamppb"
+	"gorm.io/datatypes"
 	"gorm.io/gorm"
 
 	"dragonfieldserver/gen/api/card"
@@ -25,6 +27,10 @@ type CardRepository interface {
 	GetCards(context.Context, *card.GetCardsRequest) (*card.GetCardsResponse, error)
 	UpdateCard(context.Context, *card.UpdateCardRequest) (*card.Card, error)
 	DeleteCard(context.Context, *card.DeleteCardRequest) (*emptypb.Empty, error)
+
+	CreateComment(context.Context, *card.CreateCommentRequest) (*card.Comment, error)
+	DeleteComment(context.Context, *card.DeleteCommentRequest) (*emptypb.Empty, error)
+	GetComments(context.Context, *card.GetCardRequest) ([]*card.Comment, error)
 }
 
 type cardRepository struct {
@@ -43,11 +49,6 @@ func (r *cardRepository) CreateCard(ctx context.Context, req *card.CreateCardReq
 		return nil, ErrReqNil
 	}
 
-	attrs, err := structToMap(req.GetAttributes())
-	if err != nil {
-		return nil, Wrap(err, "attributes")
-	}
-
 	userId, err := authpkg.UserIdFromContext(ctx)
 	if err != nil {
 		return nil, Unauthorizedf("user id from context")
@@ -64,6 +65,12 @@ func (r *cardRepository) CreateCard(ctx context.Context, req *card.CreateCardReq
 		return nil, Wrap(err, "save gallery")
 	}
 
+	attrsJSON, err := stringToJSON(req.GetAttributes())
+	if err != nil {
+		r.cleanupFiles(ctx, label, gallery)
+		return nil, Wrap(err, "attributes")
+	}
+
 	m := &model.Card{
 		CategoryId:    int(req.GetCategoryId()),
 		SubCategoryId: int(req.GetSubCategoryId()),
@@ -73,7 +80,7 @@ func (r *cardRepository) CreateCard(ctx context.Context, req *card.CreateCardReq
 		Description:   req.GetDescription(),
 		Label:         label,
 		Gallery:       gallery,
-		Attributes:    attrs,
+		Attributes:    attrsJSON,
 	}
 
 	if ids := req.GetTagIds(); len(ids) > 0 {
@@ -228,14 +235,13 @@ func (r *cardRepository) UpdateCard(ctx context.Context, req *card.UpdateCardReq
 	if req.Description != nil {
 		updates["description"] = req.GetDescription()
 	}
-	if req.Attributes != nil {
-		attrs, err := structToMap(req.Attributes)
+	if req.GetAttributes() != "" {
+		attrsJSON, err := stringToJSON(req.GetAttributes())
 		if err != nil {
 			return nil, Wrap(err, "attributes")
 		}
-		updates["attributes"] = attrs
+		updates["attributes"] = gorm.Expr("?::jsonb", string(attrsJSON))
 	}
-
 	var current model.Card
 	if req.Label != nil || req.Gallery != nil {
 		if err := r.db.WithContext(ctx).
@@ -363,13 +369,121 @@ func (r *cardRepository) DeleteCard(ctx context.Context, req *card.DeleteCardReq
 	return &emptypb.Empty{}, nil
 }
 
+func (r *cardRepository) CreateComment(ctx context.Context, req *card.CreateCommentRequest) (*card.Comment, error) {
+	if req == nil {
+		return nil, ErrReqNil
+	}
+	if req.GetCardId() == 0 {
+		return nil, Requiredf("card_id")
+	}
+
+	userId, err := authpkg.UserIdFromContext(ctx)
+	if err != nil {
+		return nil, Unauthorizedf("user id from context")
+	}
+
+	msg := req.GetMessage()
+	if msg == "" {
+		return nil, Requiredf("message")
+	}
+
+	var exists int64
+	if err := r.db.WithContext(ctx).
+		Model(&model.Card{}).
+		Where("id = ?", req.GetCardId()).
+		Count(&exists).Error; err != nil {
+		return nil, Wrap(err, "check card %d", req.GetCardId())
+	}
+	if exists == 0 {
+		return nil, NotFoundf("card %d", req.GetCardId())
+	}
+
+	files, err := r.saveFiles(ctx, req.GetFiles())
+	if err != nil {
+		return nil, Wrap(err, "save comment files")
+	}
+
+	m := &model.Comment{
+		CardId:   int(req.GetCardId()),
+		AuthorId: userId,
+		Message:  msg,
+		Files:    files,
+	}
+	if err := r.db.WithContext(ctx).Create(m).Error; err != nil {
+		r.cleanupFiles(ctx, "", files)
+		return nil, Wrap(err, "create comment")
+	}
+
+	return r.reloadComment(ctx, m.Id)
+}
+
+func (r *cardRepository) DeleteComment(ctx context.Context, req *card.DeleteCommentRequest) (*emptypb.Empty, error) {
+	if req == nil {
+		return nil, ErrReqNil
+	}
+	if req.GetId() == 0 {
+		return nil, Requiredf("id")
+	}
+
+	var m model.Comment
+	if err := r.db.WithContext(ctx).
+		Select("id", "card_id", "author_id", "files").
+		First(&m, req.GetId()).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, NotFoundf("comment %d", req.GetId())
+		}
+		return nil, Wrap(err, "load comment %d", req.GetId())
+	}
+
+	res := r.db.WithContext(ctx).Delete(&model.Comment{}, req.GetId())
+	if res.Error != nil {
+		return nil, Wrap(res.Error, "delete comment %d", req.GetId())
+	}
+	if res.RowsAffected == 0 {
+		return nil, NotFoundf("comment %d", req.GetId())
+	}
+
+	r.cleanupFiles(ctx, "", m.Files)
+
+	return &emptypb.Empty{}, nil
+}
+
+func (r *cardRepository) GetComments(ctx context.Context, req *card.GetCardRequest) ([]*card.Comment, error) {
+	if req == nil {
+		return nil, ErrReqNil
+	}
+	if req.GetId() == 0 {
+		return nil, Requiredf("id")
+	}
+
+	var rows []model.Comment
+	if err := r.db.WithContext(ctx).
+		Where("card_id = ?", req.GetId()).
+		Order("id ASC").
+		Find(&rows).Error; err != nil {
+		return nil, Wrap(err, "list comments for card %d", req.GetId())
+	}
+
+	out := make([]*card.Comment, 0, len(rows))
+	for i := range rows {
+		c, err := commentToProto(&rows[i])
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, c)
+	}
+	return out, nil
+}
+
 func (r *cardRepository) preload(q *gorm.DB) *gorm.DB {
 	return q.
 		Preload("Category").
 		Preload("SubCategory").
 		Preload("Author").
 		Preload("Tags").
-		Preload("Related")
+		Preload("Related").
+		Preload("Comments").
+		Preload("Comments.Author")
 }
 
 func (r *cardRepository) reload(ctx context.Context, id int) (*card.Card, error) {
@@ -381,6 +495,19 @@ func (r *cardRepository) reload(ctx context.Context, id int) (*card.Card, error)
 		return nil, Wrap(err, "reload card %d", id)
 	}
 	return cardToProto(&m)
+}
+
+func (r *cardRepository) reloadComment(ctx context.Context, id int) (*card.Comment, error) {
+	var m model.Comment
+	if err := r.db.WithContext(ctx).
+		Preload("Author").
+		First(&m, id).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, NotFoundf("comment %d", id)
+		}
+		return nil, Wrap(err, "reload comment %d", id)
+	}
+	return commentToProto(&m)
 }
 
 func (r *cardRepository) saveFile(ctx context.Context, f *card.FileUpload) (string, error) {
@@ -431,6 +558,21 @@ func (r *cardRepository) cleanupFiles(ctx context.Context, label string, gallery
 	}
 }
 
+func stringToJSON(s string) (datatypes.JSON, error) {
+	if s == "" {
+		return nil, nil
+	}
+	var m map[string]any
+	if err := json.Unmarshal([]byte(s), &m); err != nil {
+		return nil, err
+	}
+	raw, err := json.Marshal(m)
+	if err != nil {
+		return nil, err
+	}
+	return datatypes.JSON(raw), nil
+}
+
 func structToMap(s *structpb.Struct) (map[string]any, error) {
 	if s == nil {
 		return nil, nil
@@ -450,9 +592,17 @@ func cardToProto(m *model.Card) (*card.Card, error) {
 		return nil, nil
 	}
 
-	attrs, err := mapToStruct(m.Attributes)
-	if err != nil {
-		return nil, Wrap(err, "convert attributes")
+	var attrsStr string
+	if len(m.Attributes) > 0 {
+		var attrsMap map[string]any
+		if err := json.Unmarshal(m.Attributes, &attrsMap); err != nil {
+			return nil, Wrap(err, "unmarshal attributes")
+		}
+		raw, err := json.Marshal(attrsMap)
+		if err != nil {
+			return nil, Wrap(err, "marshal attributes")
+		}
+		attrsStr = string(raw)
 	}
 
 	out := &card.Card{
@@ -465,7 +615,7 @@ func cardToProto(m *model.Card) (*card.Card, error) {
 		Description:   m.Description,
 		Label:         m.Label,
 		Gallery:       m.Gallery,
-		Attributes:    attrs,
+		Attributes:    attrsStr,
 		CreatedAt:     timestamppb.New(m.CreatedAt),
 		UpdatedAt:     timestamppb.New(m.UpdatedAt),
 	}
@@ -476,7 +626,7 @@ func cardToProto(m *model.Card) (*card.Card, error) {
 		out.SubCategory = subCategoryToProto(m.SubCategory)
 	}
 	if m.Author != nil {
-		out.Author = userToProto(m.Author)
+		out.Author = userToPublicProto(m.Author)
 	}
 	for i := range m.Tags {
 		out.Tags = append(out.Tags, tagToProto(&m.Tags[i]))
@@ -487,6 +637,23 @@ func cardToProto(m *model.Card) (*card.Card, error) {
 			return nil, err
 		}
 		out.Related = append(out.Related, rc)
+	}
+	return out, nil
+}
+
+func commentToProto(m *model.Comment) (*card.Comment, error) {
+	if m == nil {
+		return nil, nil
+	}
+	out := &card.Comment{
+		Id:       int32(m.Id),
+		CardId:   int32(m.CardId),
+		AuthorId: int32(m.AuthorId),
+		Message:  m.Message,
+		Files:    m.Files,
+	}
+	if m.Author != nil {
+		out.Author = userToPublicProto(m.Author)
 	}
 	return out, nil
 }

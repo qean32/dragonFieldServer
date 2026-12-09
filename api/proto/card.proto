@@ -6,7 +6,6 @@ option go_package = "/card;card";
 
 import "google/protobuf/timestamp.proto";
 import "google/protobuf/empty.proto";
-import "google/protobuf/struct.proto";
 import "user.proto";
 import "tag.proto";
 import "category.proto";
@@ -15,6 +14,9 @@ service CardService {
   rpc CreateCard(CreateCardRequest) returns (Card);
   rpc UpdateCard(UpdateCardRequest) returns (Card);
   rpc DeleteCard(DeleteCardRequest) returns (google.protobuf.Empty);
+  
+  rpc CreateComment(CreateCommentRequest) returns (Comment);
+  rpc DeleteComment(DeleteCommentRequest) returns (google.protobuf.Empty);
 
   rpc GetCard(GetCardRequest) returns (Card);
   rpc GetCards(GetCardsRequest) returns (GetCardsResponse);
@@ -26,6 +28,18 @@ message FileUpload {
   bytes content = 3;
 }
 
+message Comment {
+  int32 id = 1;
+
+  int32 card_id = 2;
+  int32 author_id = 3;
+
+  string message = 4;
+  repeated string files = 5;
+
+  user.PublicUser author = 6;
+}
+
 message Card {
   int32 id = 1;
 
@@ -35,7 +49,7 @@ message Card {
 
   category.Category category = 5;
   category.SubCategory sub_category = 6;
-  user.User author = 7;
+  user.PublicUser author = 7;
 
   string name = 8;
   string subtitle = 9;
@@ -46,11 +60,22 @@ message Card {
 
   repeated tag.Tag tags = 13;
   repeated Card related = 14;
+  repeated Comment comments = 15;
 
-  google.protobuf.Timestamp created_at = 15;
-  google.protobuf.Timestamp updated_at = 16;
+  google.protobuf.Timestamp created_at = 16;
+  google.protobuf.Timestamp updated_at = 17;
 
-  google.protobuf.Struct attributes = 17;
+  string attributes = 18;
+}
+
+message CreateCommentRequest {
+  int32 card_id = 1;
+  string message = 2;
+  repeated FileUpload files = 3;
+}
+
+message DeleteCommentRequest {
+  int32 id = 1;
 }
 
 message CreateCardRequest {
@@ -67,7 +92,7 @@ message CreateCardRequest {
   repeated int32 tag_ids = 8;
   repeated int32 related_ids = 9;
 
-  google.protobuf.Struct attributes = 10;
+  string attributes = 10;
 }
 
 message GetCardRequest {
@@ -107,7 +132,7 @@ message UpdateCardRequest {
   repeated int32 tag_ids = 10;
   repeated int32 related_ids = 11;
 
-  optional google.protobuf.Struct attributes = 12;
+  string attributes = 12;
 }
 
 message DeleteCardRequest {

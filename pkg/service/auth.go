@@ -24,7 +24,7 @@ const (
 )
 
 type AuthServer struct {
-	auth.UnimplementedUserServiceServer
+	auth.UnimplementedAuthServiceServer
 	repo        repository.AuthRepository
 	userRepo    repository.UserRepository
 	refreshRepo repository.RefreshTokenRepository

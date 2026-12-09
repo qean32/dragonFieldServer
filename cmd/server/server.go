@@ -76,7 +76,7 @@ func New(cfg config.Config, log *slog.Logger) (*Server, error) {
 	tagSrv := service.NewTagServer(tagRepo)
 	categorySrv := service.NewCategoryServer(categoryRepo)
 
-	auth.RegisterUserServiceServer(s, authSrv)
+	auth.RegisterAuthServiceServer(s, authSrv)
 	user.RegisterUserServiceServer(s, userSrv)
 	card.RegisterCardServiceServer(s, cardSrv)
 	tag.RegisterTagServiceServer(s, tagSrv)

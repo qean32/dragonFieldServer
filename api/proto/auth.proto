@@ -7,7 +7,7 @@ option go_package = "/auth;auth";
 import "google/protobuf/empty.proto";
 import "user.proto";
 
-service UserService {
+service AuthService {
   rpc Registration(RegistrationRequest) returns (AuthResponse);
   rpc Auth(AuthRequest) returns (AuthResponse);
   rpc Logout(LogoutRequest) returns (google.protobuf.Empty);
