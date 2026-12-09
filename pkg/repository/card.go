@@ -609,6 +609,13 @@ func cardToProto(m *model.Card) (*card.Card, error) {
 		}
 		out.Related = append(out.Related, rc)
 	}
+	for i := range m.Comments {
+		cc, err := commentToProto(&m.Comments[i])
+		if err != nil {
+			return nil, err
+		}
+		out.Comments = append(out.Comments, cc)
+	}
 	return out, nil
 }
 

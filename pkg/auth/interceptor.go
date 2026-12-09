@@ -2,6 +2,7 @@ package auth
 
 import (
 	"context"
+	"dragonfieldserver/gen/api/auth"
 	"strings"
 
 	"log/slog"
@@ -13,10 +14,10 @@ import (
 )
 
 var publicMethods = map[string]bool{
-	"/auth.AuthService/Registration":  true,
-	"/auth.AuthService/Auth":          true,
-	"/auth.AuthService/Refresh":       true,
-	"/auth.AuthService/ResetPassword": true,
+	"/auth.AuthService/Registration":     true,
+	auth.AuthService_Auth_FullMethodName: true,
+	"/auth.AuthService/Refresh":          true,
+	"/auth.AuthService/ResetPassword":    true,
 
 	"/user.UserService/GetUser":  true,
 	"/user.UserService/GetUsers": true,
@@ -68,7 +69,7 @@ func UnaryAuthInterceptor(jwt *JWTManager, log *slog.Logger) grpc.UnaryServerInt
 			return nil, status.Error(codes.Unauthenticated, "invalid token")
 		}
 
-		ctx = WithUserID(ctx, claims.UserId)
+		ctx = WithUserID(ctx, claims.Id)
 		return handler(ctx, req)
 	}
 }
