@@ -72,6 +72,20 @@ CREATE TABLE IF NOT EXISTS card_related (
 );
 CREATE INDEX IF NOT EXISTS idx_card_related_related_id ON card_related (related_id);
 
+-- comments
+CREATE TABLE IF NOT EXISTS comments (
+    id         SERIAL PRIMARY KEY,
+    author_id  INTEGER     NOT NULL REFERENCES users (id) ON DELETE RESTRICT ON UPDATE CASCADE,
+    card_id    INTEGER     NOT NULL REFERENCES cards (id) ON DELETE CASCADE  ON UPDATE CASCADE,
+    message    TEXT        NOT NULL,
+    files      JSONB       NOT NULL DEFAULT '[]'::jsonb,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_comments_author_id  ON comments (author_id);
+CREATE INDEX IF NOT EXISTS idx_comments_card_id    ON comments (card_id);
+CREATE INDEX IF NOT EXISTS idx_comments_created_at ON comments (created_at DESC);
+
 -- refresh_tokens
 CREATE TABLE IF NOT EXISTS refresh_tokens (
     id          SERIAL PRIMARY KEY,

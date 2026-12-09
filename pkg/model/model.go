@@ -2,8 +2,6 @@ package model
 
 import (
 	"time"
-
-	"gorm.io/datatypes"
 )
 
 const (
@@ -37,14 +35,14 @@ type Card struct {
 	SubCategoryId int `json:"subCategoryId" gorm:"index;not null"`
 	AuthorId      int `json:"authorId"      gorm:"index;not null"`
 
-	Attributes datatypes.JSON `gorm:"type:jsonb" json:"attributes"`
+	Attributes string `json:"attributes" gorm:"type:text"`
 
 	Category    *Category    `json:"category,omitempty"    gorm:"foreignKey:CategoryId"`
 	SubCategory *SubCategory `json:"subCategory,omitempty" gorm:"foreignKey:SubCategoryId"`
 	Author      *User        `json:"author,omitempty"      gorm:"foreignKey:AuthorId"`
 
 	Name        string `json:"name"        gorm:"not null;size:255"`
-	SubTitle    string `json:"subtitle"    gorm:"size:255"`
+	SubTitle    string `json:"subtitle"    gorm:"column:subtitle;size:255"`
 	Description string `json:"description" gorm:"type:text"`
 
 	Label   string   `json:"label" gorm:"size:255"`

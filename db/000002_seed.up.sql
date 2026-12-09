@@ -49,42 +49,41 @@ ON CONFLICT (id) DO NOTHING;
 
 -- tags
 INSERT INTO public.tags (id, name) VALUES
-    (1,  'common'),
-    (2,  'uncommon'),
-    (3,  'rare'),
-    (4,  'epic'),
-    (5,  'legendary'),
+    (1,  'обычный'),
+    (2,  'необычный'),
+    (3,  'редкий'),
+    (4,  'эпический'),
+    (5,  'легендарный'),
 
-    (6,  'homebrew'),
-    (7,  'official'),
-    (8,  'wip'),
-    (9,  'playtest'),
+    (6,  'хоумбрю'),
+    (7,  'официальный'),
+    (8,  'в-работе'),
+    (9,  'плейтест'),
 
-    (10, 'npc'),
-    (11, 'boss'),
-    (12, 'player-facing'),
-    (13, 'gm-only'),
+    (10, 'нпс'),
+    (11, 'босс'),
+    (12, 'для-игроков'),
+    (13, 'только-для-мастера'),
 
-    (14, 'dark'),
-    (15, 'humor'),
-    (16, 'grimdark'),
-    (17, 'high-fantasy'),
-    (18, 'low-fantasy'),
-    (19, 'sci-fi'),
-    (20, 'horror'),
+    (14, 'тёмный'),
+    (15, 'юмор'),
+    (16, 'гримдарк'),
+    (17, 'высокое-фэнтези'),
+    (18, 'низкое-фэнтези'),
+    (19, 'научная-фантастика'),
+    (20, 'хоррор'),
 
     (21, 'dnd5e'),
     (22, 'pathfinder'),
     (23, 'osr'),
-    (24, 'system-agnostic'),
+    (24, 'универсальный'),
 
-    (25, 'tradeable'),
-    (26, 'quest'),
-    (27, 'crafting'),
-    (28, 'lore')
+    (25, 'обменный'),
+    (26, 'квестовый'),
+    (27, 'крафт'),
+    (28, 'лор')
 ON CONFLICT (id) DO NOTHING;
 
--- Синхронизируем sequence, чтобы будущие INSERT без id не конфликтовали.
 SELECT setval(pg_get_serial_sequence('public.categories',     'id'), (SELECT MAX(id) FROM public.categories),     true);
 SELECT setval(pg_get_serial_sequence('public.sub_categories', 'id'), (SELECT MAX(id) FROM public.sub_categories), true);
 SELECT setval(pg_get_serial_sequence('public.tags',           'id'), (SELECT MAX(id) FROM public.tags),           true);

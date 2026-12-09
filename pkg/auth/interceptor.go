@@ -13,10 +13,10 @@ import (
 )
 
 var publicMethods = map[string]bool{
-	"/auth.UserService/Registration":  true,
-	"/auth.UserService/Auth":          true,
-	"/auth.UserService/Refresh":       true,
-	"/auth.UserService/ResetPassword": true,
+	"/auth.AuthService/Registration":  true,
+	"/auth.AuthService/Auth":          true,
+	"/auth.AuthService/Refresh":       true,
+	"/auth.AuthService/ResetPassword": true,
 
 	"/user.UserService/GetUser":  true,
 	"/user.UserService/GetUsers": true,

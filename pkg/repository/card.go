@@ -6,9 +6,7 @@ import (
 	"errors"
 
 	"google.golang.org/protobuf/types/known/emptypb"
-	"google.golang.org/protobuf/types/known/structpb"
 	"google.golang.org/protobuf/types/known/timestamppb"
-	"gorm.io/datatypes"
 	"gorm.io/gorm"
 
 	"dragonfieldserver/gen/api/card"
@@ -65,12 +63,6 @@ func (r *cardRepository) CreateCard(ctx context.Context, req *card.CreateCardReq
 		return nil, Wrap(err, "save gallery")
 	}
 
-	attrsJSON, err := stringToJSON(req.GetAttributes())
-	if err != nil {
-		r.cleanupFiles(ctx, label, gallery)
-		return nil, Wrap(err, "attributes")
-	}
-
 	m := &model.Card{
 		CategoryId:    int(req.GetCategoryId()),
 		SubCategoryId: int(req.GetSubCategoryId()),
@@ -80,7 +72,7 @@ func (r *cardRepository) CreateCard(ctx context.Context, req *card.CreateCardReq
 		Description:   req.GetDescription(),
 		Label:         label,
 		Gallery:       gallery,
-		Attributes:    attrsJSON,
+		Attributes:    req.GetAttributes(),
 	}
 
 	if ids := req.GetTagIds(); len(ids) > 0 {
@@ -211,14 +203,17 @@ func (r *cardRepository) UpdateCard(ctx context.Context, req *card.UpdateCardReq
 		return nil, Requiredf("id")
 	}
 
-	updates := map[string]any{}
+	var current model.Card
+	if err := r.db.WithContext(ctx).
+		Select("id", "label", "gallery").
+		First(&current, req.GetId()).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, NotFoundf("card %d", req.GetId())
+		}
+		return nil, Wrap(err, "load current card %d", req.GetId())
+	}
 
-	var (
-		newLabel   string
-		oldLabel   string
-		newGallery []string
-		oldGallery []string
-	)
+	updates := map[string]any{}
 
 	if req.CategoryId != nil {
 		updates["category_id"] = int(req.GetCategoryId())
@@ -230,48 +225,49 @@ func (r *cardRepository) UpdateCard(ctx context.Context, req *card.UpdateCardReq
 		updates["name"] = req.GetName()
 	}
 	if req.Subtitle != nil {
-		updates["sub_title"] = req.GetSubtitle()
+		updates["subtitle"] = req.GetSubtitle()
 	}
 	if req.Description != nil {
 		updates["description"] = req.GetDescription()
 	}
 	if req.GetAttributes() != "" {
-		attrsJSON, err := stringToJSON(req.GetAttributes())
-		if err != nil {
-			return nil, Wrap(err, "attributes")
-		}
-		updates["attributes"] = gorm.Expr("?::jsonb", string(attrsJSON))
+		updates["attributes"] = gorm.Expr("?::jsonb", req.GetAttributes())
 	}
-	var current model.Card
-	if req.Label != nil || req.Gallery != nil {
-		if err := r.db.WithContext(ctx).
-			Select("id", "label", "gallery").
-			First(&current, req.GetId()).Error; err != nil {
-			if errors.Is(err, gorm.ErrRecordNotFound) {
-				return nil, NotFoundf("card %d", req.GetId())
-			}
-			return nil, Wrap(err, "load current card %d", req.GetId())
-		}
-	}
+
+	var (
+		uploadedLabel   string
+		uploadedGallery []string
+		finalLabel      = current.Label
+		finalGallery    = append([]string(nil), current.Gallery...)
+	)
 
 	if req.Label != nil {
 		url, err := r.saveFile(ctx, req.GetLabel())
 		if err != nil {
 			return nil, Wrap(err, "save label")
 		}
-		newLabel = url
-		oldLabel = current.Label
-		updates["label"] = newLabel
+		uploadedLabel = url
+		finalLabel = url
+		updates["label"] = url
 	}
+
 	if req.Gallery != nil {
 		urls, err := r.saveFiles(ctx, req.GetGallery())
 		if err != nil {
-			r.cleanupFiles(ctx, newLabel, nil)
+			r.cleanupFiles(ctx, uploadedLabel, nil)
 			return nil, Wrap(err, "save gallery")
 		}
-		newGallery = urls
-		oldGallery = current.Gallery
-		updates["gallery"] = newGallery
+		if urls == nil {
+			urls = []string{}
+		}
+		uploadedGallery = urls
+		finalGallery = urls
+		raw, err := json.Marshal(urls)
+		if err != nil {
+			r.cleanupFiles(ctx, uploadedLabel, uploadedGallery)
+			return nil, Wrap(err, "marshal gallery")
+		}
+		updates["gallery"] = gorm.Expr("?::jsonb", string(raw))
 	}
 
 	if len(updates) > 0 {
@@ -280,11 +276,11 @@ func (r *cardRepository) UpdateCard(ctx context.Context, req *card.UpdateCardReq
 			Where("id = ?", req.GetId()).
 			Updates(updates)
 		if res.Error != nil {
-			r.cleanupFiles(ctx, newLabel, newGallery)
+			r.cleanupFiles(ctx, uploadedLabel, uploadedGallery)
 			return nil, Wrap(res.Error, "update card %d", req.GetId())
 		}
 		if res.RowsAffected == 0 {
-			r.cleanupFiles(ctx, newLabel, newGallery)
+			r.cleanupFiles(ctx, uploadedLabel, uploadedGallery)
 			return nil, NotFoundf("card %d", req.GetId())
 		}
 	}
@@ -305,6 +301,7 @@ func (r *cardRepository) UpdateCard(ctx context.Context, req *card.UpdateCardReq
 			return nil, Wrap(err, "replace tags")
 		}
 	}
+
 	if req.RelatedIds != nil {
 		var related []model.Card
 		if len(req.GetRelatedIds()) > 0 {
@@ -327,9 +324,25 @@ func (r *cardRepository) UpdateCard(ctx context.Context, req *card.UpdateCardReq
 		}
 	}
 
-	_ = r.deleteFile(ctx, oldLabel)
-	for _, u := range oldGallery {
-		_ = r.deleteFile(ctx, u)
+	live := map[string]struct{}{}
+	if finalLabel != "" {
+		live[finalLabel] = struct{}{}
+	}
+	for _, u := range finalGallery {
+		live[u] = struct{}{}
+	}
+
+	if req.Label != nil && current.Label != "" {
+		if _, ok := live[current.Label]; !ok {
+			_ = r.deleteFile(ctx, current.Label)
+		}
+	}
+	if req.Gallery != nil {
+		for _, u := range current.Gallery {
+			if _, ok := live[u]; !ok {
+				_ = r.deleteFile(ctx, u)
+			}
+		}
 	}
 
 	return r.reload(ctx, int(req.GetId()))
@@ -558,51 +571,9 @@ func (r *cardRepository) cleanupFiles(ctx context.Context, label string, gallery
 	}
 }
 
-func stringToJSON(s string) (datatypes.JSON, error) {
-	if s == "" {
-		return nil, nil
-	}
-	var m map[string]any
-	if err := json.Unmarshal([]byte(s), &m); err != nil {
-		return nil, err
-	}
-	raw, err := json.Marshal(m)
-	if err != nil {
-		return nil, err
-	}
-	return datatypes.JSON(raw), nil
-}
-
-func structToMap(s *structpb.Struct) (map[string]any, error) {
-	if s == nil {
-		return nil, nil
-	}
-	return s.AsMap(), nil
-}
-
-func mapToStruct(m map[string]any) (*structpb.Struct, error) {
-	if m == nil {
-		return nil, nil
-	}
-	return structpb.NewStruct(m)
-}
-
 func cardToProto(m *model.Card) (*card.Card, error) {
 	if m == nil {
 		return nil, nil
-	}
-
-	var attrsStr string
-	if len(m.Attributes) > 0 {
-		var attrsMap map[string]any
-		if err := json.Unmarshal(m.Attributes, &attrsMap); err != nil {
-			return nil, Wrap(err, "unmarshal attributes")
-		}
-		raw, err := json.Marshal(attrsMap)
-		if err != nil {
-			return nil, Wrap(err, "marshal attributes")
-		}
-		attrsStr = string(raw)
 	}
 
 	out := &card.Card{
@@ -615,7 +586,7 @@ func cardToProto(m *model.Card) (*card.Card, error) {
 		Description:   m.Description,
 		Label:         m.Label,
 		Gallery:       m.Gallery,
-		Attributes:    attrsStr,
+		Attributes:    m.Attributes,
 		CreatedAt:     timestamppb.New(m.CreatedAt),
 		UpdatedAt:     timestamppb.New(m.UpdatedAt),
 	}

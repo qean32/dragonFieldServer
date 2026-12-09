@@ -6,6 +6,8 @@ import (
 
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
+
+	"dragonfieldserver/pkg/model"
 )
 
 func Config(key string) string { return os.Getenv(key) }
@@ -29,4 +31,23 @@ func Open() (*gorm.DB, error) {
 		return nil, fmt.Errorf("open db: %w", err)
 	}
 	return db, nil
+}
+
+func Migrate(db *gorm.DB) error {
+	if db == nil {
+		return fmt.Errorf("migrate: nil db")
+	}
+
+	if err := db.AutoMigrate(
+		&model.Category{},
+		&model.SubCategory{},
+		&model.Tag{},
+		&model.User{},
+		&model.Card{},
+		&model.Comment{},
+		&model.RefreshToken{},
+	); err != nil {
+		return fmt.Errorf("auto migrate: %w", err)
+	}
+	return nil
 }
