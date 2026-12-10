@@ -768,6 +768,7 @@ type UpdateCardRequest struct {
 	Description   *string                `protobuf:"bytes,7,opt,name=description,proto3,oneof" json:"description,omitempty"`
 	Label         *FileUpload            `protobuf:"bytes,8,opt,name=label,proto3,oneof" json:"label,omitempty"`
 	Gallery       []*FileUpload          `protobuf:"bytes,9,rep,name=gallery,proto3" json:"gallery,omitempty"`
+	GalleryUrls   []string               `protobuf:"bytes,13,rep,name=gallery_urls,json=galleryUrls,proto3" json:"galleryUrls,omitempty"`
 	TagIds        []int32                `protobuf:"varint,10,rep,packed,name=tag_ids,json=tagIds,proto3" json:"tag_ids,omitempty"`
 	RelatedIds    []int32                `protobuf:"varint,11,rep,packed,name=related_ids,json=relatedIds,proto3" json:"related_ids,omitempty"`
 	Attributes    string                 `protobuf:"bytes,12,opt,name=attributes,proto3" json:"attributes,omitempty"`
@@ -857,6 +858,13 @@ func (x *UpdateCardRequest) GetLabel() *FileUpload {
 func (x *UpdateCardRequest) GetGallery() []*FileUpload {
 	if x != nil {
 		return x.Gallery
+	}
+	return nil
+}
+
+func (x *UpdateCardRequest) GetGalleryUrls() []string {
+	if x != nil {
+		return x.GalleryUrls
 	}
 	return nil
 }
@@ -1012,7 +1020,7 @@ const file_card_proto_rawDesc = "" +
 	"\x10GetCardsResponse\x12\x1e\n" +
 	"\x04data\x18\x01 \x03(\v2\n" +
 	".card.CardR\x04data\x12\x14\n" +
-	"\x05total\x18\x02 \x01(\x05R\x05total\"\xde\x03\n" +
+	"\x05total\x18\x02 \x01(\x05R\x05total\"\x81\x04\n" +
 	"\x11UpdateCardRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x05R\x02id\x12$\n" +
 	"\vcategory_id\x18\x02 \x01(\x05H\x00R\n" +
@@ -1022,7 +1030,8 @@ const file_card_proto_rawDesc = "" +
 	"\bsubtitle\x18\x06 \x01(\tH\x03R\bsubtitle\x88\x01\x01\x12%\n" +
 	"\vdescription\x18\a \x01(\tH\x04R\vdescription\x88\x01\x01\x12+\n" +
 	"\x05label\x18\b \x01(\v2\x10.card.FileUploadH\x05R\x05label\x88\x01\x01\x12*\n" +
-	"\agallery\x18\t \x03(\v2\x10.card.FileUploadR\agallery\x12\x17\n" +
+	"\agallery\x18\t \x03(\v2\x10.card.FileUploadR\agallery\x12!\n" +
+	"\fgallery_urls\x18\r \x03(\tR\vgalleryUrls\x12\x17\n" +
 	"\atag_ids\x18\n" +
 	" \x03(\x05R\x06tagIds\x12\x1f\n" +
 	"\vrelated_ids\x18\v \x03(\x05R\n" +

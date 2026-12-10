@@ -129,6 +129,8 @@ message UpdateCardRequest {
   optional FileUpload label = 8;
   repeated FileUpload gallery = 9;
 
+  repeated string gallery_urls = 13; 
+
   repeated int32 tag_ids = 10;
   repeated int32 related_ids = 11;
 

@@ -251,18 +251,35 @@ func (r *cardRepository) UpdateCard(ctx context.Context, req *card.UpdateCardReq
 		updates["label"] = url
 	}
 
-	if req.Gallery != nil {
-		urls, err := r.saveFiles(ctx, req.GetGallery())
-		if err != nil {
-			r.cleanupFiles(ctx, uploadedLabel, nil)
-			return nil, Wrap(err, "save gallery")
+	galleryUpdate := req.Gallery != nil ||
+		len(req.GetGalleryUrls()) > 0 ||
+		len(current.Gallery) > len(req.GetGalleryUrls())
+
+	if galleryUpdate {
+		var newUrls []string
+		if req.Gallery != nil {
+			urls, err := r.saveFiles(ctx, req.GetGallery())
+			if err != nil {
+				r.cleanupFiles(ctx, uploadedLabel, nil)
+				return nil, Wrap(err, "save gallery")
+			}
+			uploadedGallery = urls
+			newUrls = urls
 		}
-		if urls == nil {
-			urls = []string{}
+
+		var existingUrls []string
+		if req.GalleryUrls != nil {
+			existingUrls = req.GetGalleryUrls()
+		} else {
+			existingUrls = current.Gallery
 		}
-		uploadedGallery = urls
-		finalGallery = urls
-		raw, err := json.Marshal(urls)
+
+		finalGallery = append(existingUrls, newUrls...)
+		if finalGallery == nil {
+			finalGallery = []string{}
+		}
+
+		raw, err := json.Marshal(finalGallery)
 		if err != nil {
 			r.cleanupFiles(ctx, uploadedLabel, uploadedGallery)
 			return nil, Wrap(err, "marshal gallery")
@@ -337,7 +354,8 @@ func (r *cardRepository) UpdateCard(ctx context.Context, req *card.UpdateCardReq
 			_ = r.deleteFile(ctx, current.Label)
 		}
 	}
-	if req.Gallery != nil {
+
+	if galleryUpdate {
 		for _, u := range current.Gallery {
 			if _, ok := live[u]; !ok {
 				_ = r.deleteFile(ctx, u)
