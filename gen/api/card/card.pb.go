@@ -542,6 +542,7 @@ type UpdateCardRequest struct {
 	Id            int32                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
 	CategoryId    *int32                 `protobuf:"varint,2,opt,name=category_id,json=categoryId,proto3,oneof" json:"category_id,omitempty"`
 	SubCategoryId *int32                 `protobuf:"varint,3,opt,name=sub_category_id,json=subCategoryId,proto3,oneof" json:"sub_category_id,omitempty"`
+	StatKitId     *int32                 `protobuf:"varint,4,opt,name=stat_kit_id,json=statKitId,proto3,oneof" json:"stat_kit_id,omitempty"`
 	Name          *string                `protobuf:"bytes,5,opt,name=name,proto3,oneof" json:"name,omitempty"`
 	Subtitle      *string                `protobuf:"bytes,6,opt,name=subtitle,proto3,oneof" json:"subtitle,omitempty"`
 	Description   *string                `protobuf:"bytes,7,opt,name=description,proto3,oneof" json:"description,omitempty"`
@@ -602,6 +603,13 @@ func (x *UpdateCardRequest) GetCategoryId() int32 {
 func (x *UpdateCardRequest) GetSubCategoryId() int32 {
 	if x != nil && x.SubCategoryId != nil {
 		return *x.SubCategoryId
+	}
+	return 0
+}
+
+func (x *UpdateCardRequest) GetStatKitId() int32 {
+	if x != nil && x.StatKitId != nil {
+		return *x.StatKitId
 	}
 	return 0
 }
@@ -788,16 +796,17 @@ const file_card_proto_rawDesc = "" +
 	"\x10GetCardsResponse\x12\x1e\n" +
 	"\x04data\x18\x01 \x03(\v2\n" +
 	".card.CardR\x04data\x12\x14\n" +
-	"\x05total\x18\x02 \x01(\x05R\x05total\"\x81\x04\n" +
+	"\x05total\x18\x02 \x01(\x05R\x05total\"\xb6\x04\n" +
 	"\x11UpdateCardRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x05R\x02id\x12$\n" +
 	"\vcategory_id\x18\x02 \x01(\x05H\x00R\n" +
 	"categoryId\x88\x01\x01\x12+\n" +
-	"\x0fsub_category_id\x18\x03 \x01(\x05H\x01R\rsubCategoryId\x88\x01\x01\x12\x17\n" +
-	"\x04name\x18\x05 \x01(\tH\x02R\x04name\x88\x01\x01\x12\x1f\n" +
-	"\bsubtitle\x18\x06 \x01(\tH\x03R\bsubtitle\x88\x01\x01\x12%\n" +
-	"\vdescription\x18\a \x01(\tH\x04R\vdescription\x88\x01\x01\x12+\n" +
-	"\x05label\x18\b \x01(\v2\x10.file.FileUploadH\x05R\x05label\x88\x01\x01\x12*\n" +
+	"\x0fsub_category_id\x18\x03 \x01(\x05H\x01R\rsubCategoryId\x88\x01\x01\x12#\n" +
+	"\vstat_kit_id\x18\x04 \x01(\x05H\x02R\tstatKitId\x88\x01\x01\x12\x17\n" +
+	"\x04name\x18\x05 \x01(\tH\x03R\x04name\x88\x01\x01\x12\x1f\n" +
+	"\bsubtitle\x18\x06 \x01(\tH\x04R\bsubtitle\x88\x01\x01\x12%\n" +
+	"\vdescription\x18\a \x01(\tH\x05R\vdescription\x88\x01\x01\x12+\n" +
+	"\x05label\x18\b \x01(\v2\x10.file.FileUploadH\x06R\x05label\x88\x01\x01\x12*\n" +
 	"\agallery\x18\t \x03(\v2\x10.file.FileUploadR\agallery\x12!\n" +
 	"\fgallery_urls\x18\r \x03(\tR\vgalleryUrls\x12\x17\n" +
 	"\atag_ids\x18\n" +
@@ -808,7 +817,8 @@ const file_card_proto_rawDesc = "" +
 	"attributes\x18\f \x01(\tR\n" +
 	"attributesB\x0e\n" +
 	"\f_category_idB\x12\n" +
-	"\x10_sub_category_idB\a\n" +
+	"\x10_sub_category_idB\x0e\n" +
+	"\f_stat_kit_idB\a\n" +
 	"\x05_nameB\v\n" +
 	"\t_subtitleB\x0e\n" +
 	"\f_descriptionB\b\n" +

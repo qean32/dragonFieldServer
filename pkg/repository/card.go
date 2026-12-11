@@ -10,12 +10,13 @@ import (
 	"gorm.io/gorm"
 
 	"dfserver/gen/api/card"
+	file "dfserver/gen/api/file"
 	authpkg "dfserver/pkg/auth"
 	"dfserver/pkg/model"
 )
 
 type FileStorage interface {
-	Save(ctx context.Context, file *card.FileUpload) (string, error)
+	Save(ctx context.Context, file *file.FileUpload) (string, error)
 	Delete(ctx context.Context, url string) error
 }
 
@@ -25,10 +26,6 @@ type CardRepository interface {
 	GetCards(context.Context, *card.GetCardsRequest) (*card.GetCardsResponse, error)
 	UpdateCard(context.Context, *card.UpdateCardRequest) (*card.Card, error)
 	DeleteCard(context.Context, *card.DeleteCardRequest) (*emptypb.Empty, error)
-
-	CreateComment(context.Context, *card.CreateCommentRequest) (*card.Comment, error)
-	DeleteComment(context.Context, *card.DeleteCommentRequest) (*emptypb.Empty, error)
-	GetComments(context.Context, *card.GetCardRequest) ([]*card.Comment, error)
 }
 
 type cardRepository struct {
@@ -73,6 +70,11 @@ func (r *cardRepository) CreateCard(ctx context.Context, req *card.CreateCardReq
 		Label:         label,
 		Gallery:       gallery,
 		Attributes:    req.GetAttributes(),
+	}
+
+	if req.StatKitId != nil {
+		kitId := int(req.GetStatKitId())
+		m.StatKitId = &kitId
 	}
 
 	if ids := req.GetTagIds(); len(ids) > 0 {
@@ -233,6 +235,9 @@ func (r *cardRepository) UpdateCard(ctx context.Context, req *card.UpdateCardReq
 	if req.GetAttributes() != "" {
 		updates["attributes"] = gorm.Expr("?::jsonb", req.GetAttributes())
 	}
+	if req.StatKitId != nil {
+		updates["stat_kit_id"] = int(req.GetStatKitId())
+	}
 
 	var (
 		uploadedLabel   string
@@ -336,7 +341,6 @@ func (r *cardRepository) UpdateCard(ctx context.Context, req *card.UpdateCardReq
 			return nil, Wrap(err, "replace related")
 		}
 	}
-	// Когда related_ids не передан или пуст — текущие связанные карточки сохраняются без изменений.
 
 	live := map[string]struct{}{}
 	if finalLabel != "" {
@@ -397,112 +401,6 @@ func (r *cardRepository) DeleteCard(ctx context.Context, req *card.DeleteCardReq
 	return &emptypb.Empty{}, nil
 }
 
-func (r *cardRepository) CreateComment(ctx context.Context, req *card.CreateCommentRequest) (*card.Comment, error) {
-	if req == nil {
-		return nil, ErrReqNil
-	}
-	if req.GetCardId() == 0 {
-		return nil, Requiredf("card_id")
-	}
-
-	userId, err := authpkg.UserIdFromContext(ctx)
-	if err != nil {
-		return nil, Unauthorizedf("user id from context")
-	}
-
-	msg := req.GetMessage()
-	if msg == "" {
-		return nil, Requiredf("message")
-	}
-
-	var exists int64
-	if err := r.db.WithContext(ctx).
-		Model(&model.Card{}).
-		Where("id = ?", req.GetCardId()).
-		Count(&exists).Error; err != nil {
-		return nil, Wrap(err, "check card %d", req.GetCardId())
-	}
-	if exists == 0 {
-		return nil, NotFoundf("card %d", req.GetCardId())
-	}
-
-	files, err := r.saveFiles(ctx, req.GetFiles())
-	if err != nil {
-		return nil, Wrap(err, "save comment files")
-	}
-
-	m := &model.Comment{
-		CardId:   int(req.GetCardId()),
-		AuthorId: userId,
-		Message:  msg,
-		Files:    files,
-	}
-	if err := r.db.WithContext(ctx).Create(m).Error; err != nil {
-		r.cleanupFiles(ctx, "", files)
-		return nil, Wrap(err, "create comment")
-	}
-
-	return r.reloadComment(ctx, m.Id)
-}
-
-func (r *cardRepository) DeleteComment(ctx context.Context, req *card.DeleteCommentRequest) (*emptypb.Empty, error) {
-	if req == nil {
-		return nil, ErrReqNil
-	}
-	if req.GetId() == 0 {
-		return nil, Requiredf("id")
-	}
-
-	var m model.Comment
-	if err := r.db.WithContext(ctx).
-		Select("id", "card_id", "author_id", "files").
-		First(&m, req.GetId()).Error; err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, NotFoundf("comment %d", req.GetId())
-		}
-		return nil, Wrap(err, "load comment %d", req.GetId())
-	}
-
-	res := r.db.WithContext(ctx).Delete(&model.Comment{}, req.GetId())
-	if res.Error != nil {
-		return nil, Wrap(res.Error, "delete comment %d", req.GetId())
-	}
-	if res.RowsAffected == 0 {
-		return nil, NotFoundf("comment %d", req.GetId())
-	}
-
-	r.cleanupFiles(ctx, "", m.Files)
-
-	return &emptypb.Empty{}, nil
-}
-
-func (r *cardRepository) GetComments(ctx context.Context, req *card.GetCardRequest) ([]*card.Comment, error) {
-	if req == nil {
-		return nil, ErrReqNil
-	}
-	if req.GetId() == 0 {
-		return nil, Requiredf("id")
-	}
-
-	var rows []model.Comment
-	if err := r.db.WithContext(ctx).
-		Where("card_id = ?", req.GetId()).
-		Order("id ASC").
-		Find(&rows).Error; err != nil {
-		return nil, Wrap(err, "list comments for card %d", req.GetId())
-	}
-
-	out := make([]*card.Comment, 0, len(rows))
-	for i := range rows {
-		c, err := commentToProto(&rows[i])
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, c)
-	}
-	return out, nil
-}
-
 func (r *cardRepository) preload(q *gorm.DB) *gorm.DB {
 	return q.
 		Preload("Category").
@@ -510,8 +408,8 @@ func (r *cardRepository) preload(q *gorm.DB) *gorm.DB {
 		Preload("Author").
 		Preload("Tags").
 		Preload("Related").
-		Preload("Comments").
-		Preload("Comments.Author")
+		Preload("StatKit").
+		Preload("StatKit.Stats")
 }
 
 func (r *cardRepository) reload(ctx context.Context, id int) (*card.Card, error) {
@@ -525,20 +423,7 @@ func (r *cardRepository) reload(ctx context.Context, id int) (*card.Card, error)
 	return cardToProto(&m)
 }
 
-func (r *cardRepository) reloadComment(ctx context.Context, id int) (*card.Comment, error) {
-	var m model.Comment
-	if err := r.db.WithContext(ctx).
-		Preload("Author").
-		First(&m, id).Error; err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, NotFoundf("comment %d", id)
-		}
-		return nil, Wrap(err, "reload comment %d", id)
-	}
-	return commentToProto(&m)
-}
-
-func (r *cardRepository) saveFile(ctx context.Context, f *card.FileUpload) (string, error) {
+func (r *cardRepository) saveFile(ctx context.Context, f *file.FileUpload) (string, error) {
 	if f == nil || len(f.GetContent()) == 0 {
 		return "", nil
 	}
@@ -548,7 +433,7 @@ func (r *cardRepository) saveFile(ctx context.Context, f *card.FileUpload) (stri
 	return r.storage.Save(ctx, f)
 }
 
-func (r *cardRepository) saveFiles(ctx context.Context, files []*card.FileUpload) ([]string, error) {
+func (r *cardRepository) saveFiles(ctx context.Context, files []*file.FileUpload) ([]string, error) {
 	if len(files) == 0 {
 		return nil, nil
 	}
@@ -605,6 +490,10 @@ func cardToProto(m *model.Card) (*card.Card, error) {
 		CreatedAt:     timestamppb.New(m.CreatedAt),
 		UpdatedAt:     timestamppb.New(m.UpdatedAt),
 	}
+	if m.StatKitId != nil {
+		v := int32(*m.StatKitId)
+		out.StatKitId = &v
+	}
 	if m.Category != nil {
 		out.Category = categoryToProto(m.Category)
 	}
@@ -613,6 +502,9 @@ func cardToProto(m *model.Card) (*card.Card, error) {
 	}
 	if m.Author != nil {
 		out.Author = userToPublicProto(m.Author)
+	}
+	if m.StatKit != nil {
+		out.StatKit = statKitToProto(m.StatKit)
 	}
 	for i := range m.Tags {
 		out.Tags = append(out.Tags, tagToProto(&m.Tags[i]))
@@ -623,30 +515,6 @@ func cardToProto(m *model.Card) (*card.Card, error) {
 			return nil, err
 		}
 		out.Related = append(out.Related, rc)
-	}
-	for i := range m.Comments {
-		cc, err := commentToProto(&m.Comments[i])
-		if err != nil {
-			return nil, err
-		}
-		out.Comments = append(out.Comments, cc)
-	}
-	return out, nil
-}
-
-func commentToProto(m *model.Comment) (*card.Comment, error) {
-	if m == nil {
-		return nil, nil
-	}
-	out := &card.Comment{
-		Id:       int32(m.Id),
-		CardId:   int32(m.CardId),
-		AuthorId: int32(m.AuthorId),
-		Message:  m.Message,
-		Files:    m.Files,
-	}
-	if m.Author != nil {
-		out.Author = userToPublicProto(m.Author)
 	}
 	return out, nil
 }

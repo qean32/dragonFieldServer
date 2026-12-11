@@ -17,6 +17,8 @@ import (
 	"dfserver/gen/api/auth"
 	"dfserver/gen/api/card"
 	"dfserver/gen/api/category"
+	"dfserver/gen/api/comment"
+	"dfserver/gen/api/stat"
 	"dfserver/gen/api/tag"
 	"dfserver/gen/api/user"
 	authpkg "dfserver/pkg/auth"
@@ -69,18 +71,24 @@ func New(cfg config.Config, log *slog.Logger) (*Server, error) {
 	cardRepo := repository.NewCardRepository(db, st)
 	tagRepo := repository.NewTagRepository(db)
 	categoryRepo := repository.NewCategoryRepository(db)
+	statRepo := repository.NewStatRepository(db)
+	commentRepo := repository.NewCommentRepository(db, st)
 
 	authSrv := service.NewAuthServer(authRepo, userRepo, refreshRepo, jwtMgr)
 	userSrv := service.NewUserServer(userRepo)
 	cardSrv := service.NewCardServer(cardRepo)
 	tagSrv := service.NewTagServer(tagRepo)
 	categorySrv := service.NewCategoryServer(categoryRepo)
+	statSrv := service.NewStatServer(statRepo)
+	commentSrv := service.NewCommentServer(commentRepo)
 
 	auth.RegisterAuthServiceServer(s, authSrv)
 	user.RegisterUserServiceServer(s, userSrv)
 	card.RegisterCardServiceServer(s, cardSrv)
 	tag.RegisterTagServiceServer(s, tagSrv)
 	category.RegisterCategoryServiceServer(s, categorySrv)
+	stat.RegisterStatServiceServer(s, statSrv)
+	comment.RegisterCommentServiceServer(s, commentSrv)
 
 	httpSrv := &http.Server{
 		Addr:              cfg.HTTPAddr,

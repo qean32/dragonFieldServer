@@ -96,6 +96,7 @@ message UpdateCardRequest {
 
   optional int32 category_id = 2;
   optional int32 sub_category_id = 3;
+  optional int32 stat_kit_id = 4;
 
   optional string name = 5;
   optional string subtitle = 6;

@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"dfserver/gen/api/card"
+	file "dfserver/gen/api/file"
 )
 
 type LocalStorage struct {
@@ -29,11 +29,11 @@ func NewLocalStorage(dir, baseURL string) (*LocalStorage, error) {
 }
 
 var _ interface {
-	Save(context.Context, *card.FileUpload) (string, error)
+	Save(context.Context, *file.FileUpload) (string, error)
 	Delete(context.Context, string) error
 } = (*LocalStorage)(nil)
 
-func (s *LocalStorage) Save(_ context.Context, f *card.FileUpload) (string, error) {
+func (s *LocalStorage) Save(_ context.Context, f *file.FileUpload) (string, error) {
 	if f == nil || len(f.GetContent()) == 0 {
 		return "", errors.New("storage: empty file")
 	}
@@ -97,3 +97,5 @@ func extByMime(mime string) string {
 		return ""
 	}
 }
+
+
