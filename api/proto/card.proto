@@ -9,35 +9,17 @@ import "google/protobuf/empty.proto";
 import "user.proto";
 import "tag.proto";
 import "category.proto";
+import "comment.proto";
+import "stat.proto";
+import "file.proto";
 
 service CardService {
   rpc CreateCard(CreateCardRequest) returns (Card);
   rpc UpdateCard(UpdateCardRequest) returns (Card);
   rpc DeleteCard(DeleteCardRequest) returns (google.protobuf.Empty);
-  
-  rpc CreateComment(CreateCommentRequest) returns (Comment);
-  rpc DeleteComment(DeleteCommentRequest) returns (google.protobuf.Empty);
 
   rpc GetCard(GetCardRequest) returns (Card);
   rpc GetCards(GetCardsRequest) returns (GetCardsResponse);
-}
-
-message FileUpload {
-  string filename = 1;
-  string mime_type = 2;
-  bytes content = 3;
-}
-
-message Comment {
-  int32 id = 1;
-
-  int32 card_id = 2;
-  int32 author_id = 3;
-
-  string message = 4;
-  repeated string files = 5;
-
-  user.PublicUser author = 6;
 }
 
 message Card {
@@ -46,53 +28,46 @@ message Card {
   int32 category_id = 2;
   int32 sub_category_id = 3;
   int32 author_id = 4;
+  optional int32 stat_kit_id = 5;
 
-  category.Category category = 5;
-  category.SubCategory sub_category = 6;
-  user.PublicUser author = 7;
+  category.Category category = 6;
+  category.SubCategory sub_category = 7;
+  user.PublicUser author = 8;
+  stat.StatKit stat_kit = 9;
 
-  string name = 8;
-  string subtitle = 9;
-  string description = 10;
+  string name = 10;
+  string subtitle = 11;
+  string description = 12;
 
-  string label = 11;
-  repeated string gallery = 12;
+  string label = 13;
+  repeated string gallery = 14;
 
-  repeated tag.Tag tags = 13;
-  repeated Card related = 14;
-  repeated Comment comments = 15;
+  repeated tag.Tag tags = 15;
+  repeated Card related = 16;
+  repeated comment.Comment comments = 17;
 
-  google.protobuf.Timestamp created_at = 16;
-  google.protobuf.Timestamp updated_at = 17;
+  google.protobuf.Timestamp created_at = 18;
+  google.protobuf.Timestamp updated_at = 19;
 
-  string attributes = 18;
-}
-
-message CreateCommentRequest {
-  int32 card_id = 1;
-  string message = 2;
-  repeated FileUpload files = 3;
-}
-
-message DeleteCommentRequest {
-  int32 id = 1;
+  string attributes = 20;
 }
 
 message CreateCardRequest {
   int32 category_id = 1;
   int32 sub_category_id = 2;
+  optional int32 stat_kit_id = 3;
 
-  string name = 3;
-  string subtitle = 4;
-  string description = 5;
+  string name = 4;
+  string subtitle = 5;
+  string description = 6;
 
-  FileUpload label = 6;
-  repeated FileUpload gallery = 7;
+  file.FileUpload label = 7;
+  repeated file.FileUpload gallery = 8;
 
-  repeated int32 tag_ids = 8;
-  repeated int32 related_ids = 9;
+  repeated int32 tag_ids = 9;
+  repeated int32 related_ids = 10;
 
-  string attributes = 10;
+  string attributes = 11;
 }
 
 message GetCardRequest {
@@ -105,8 +80,8 @@ message GetCardsRequest {
 
   optional int32 category_id = 3;
   optional int32 sub_category_id = 4;
-  optional string search = 6;
   optional int32 author_id = 5;
+  optional string search = 6;
 
   repeated int32 tag_ids = 7;
 }
@@ -126,10 +101,9 @@ message UpdateCardRequest {
   optional string subtitle = 6;
   optional string description = 7;
 
-  optional FileUpload label = 8;
-  repeated FileUpload gallery = 9;
-
-  repeated string gallery_urls = 13; 
+  optional file.FileUpload label = 8;
+  repeated file.FileUpload gallery = 9;
+  repeated string gallery_urls = 13;
 
   repeated int32 tag_ids = 10;
   repeated int32 related_ids = 11;

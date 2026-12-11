@@ -7,7 +7,7 @@ import (
 	"os/signal"
 	"syscall"
 
-	"dragonfieldserver/cmd/config"
+	"dfserver/cmd/config"
 )
 
 func main() {

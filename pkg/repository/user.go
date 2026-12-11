@@ -6,8 +6,8 @@ import (
 
 	"gorm.io/gorm"
 
-	user "dragonfieldserver/gen/api/user"
-	"dragonfieldserver/pkg/model"
+	user "dfserver/gen/api/user"
+	"dfserver/pkg/model"
 )
 
 const (

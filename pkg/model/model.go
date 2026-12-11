@@ -13,11 +13,16 @@ type IdType struct {
 	Id int `json:"id" gorm:"primaryKey;autoIncrement"`
 }
 
+type Timestamps struct {
+	CreatedAt time.Time `json:"createdAt"`
+	UpdatedAt time.Time `json:"updatedAt"`
+}
+
 type Category struct {
 	IdType
 	Name string `json:"name" gorm:"not null;size:255;uniqueIndex"`
 
-	SubCategories []SubCategory `json:"subCategories,omitempty" gorm:"foreignKey:CategoryId"`
+	SubCategories []SubCategory `json:"subCategories,omitempty" gorm:"foreignKey:CategoryId;constraint:OnDelete:CASCADE;"`
 }
 
 type SubCategory struct {
@@ -28,32 +33,46 @@ type SubCategory struct {
 	Category   *Category `json:"category,omitempty" gorm:"foreignKey:CategoryId"`
 }
 
+type Stat struct {
+	IdType
+	Name        string `json:"name"        gorm:"not null;size:255;uniqueIndex"`
+	Description string `json:"description" gorm:"type:text"`
+	Formula     string `json:"formula"     gorm:"type:text"`
+}
+
+type StatKit struct {
+	IdType
+	Name  string `json:"name" gorm:"not null;size:255;uniqueIndex"`
+	Stats []Stat `json:"stats,omitempty" gorm:"many2many:statkit_stats;constraint:OnDelete:CASCADE;"`
+}
+
 type Card struct {
 	IdType
 
-	CategoryId    int `json:"categoryId"    gorm:"index;not null"`
-	SubCategoryId int `json:"subCategoryId" gorm:"index;not null"`
-	AuthorId      int `json:"authorId"      gorm:"index;not null"`
+	CategoryId    int  `json:"categoryId"    gorm:"index;not null"`
+	SubCategoryId int  `json:"subCategoryId" gorm:"index;not null"`
+	AuthorId      int  `json:"authorId"      gorm:"index;not null"`
+	StatKitId     *int `json:"statKitId,omitempty" gorm:"index"`
 
 	Attributes string `json:"attributes" gorm:"type:text"`
 
 	Category    *Category    `json:"category,omitempty"    gorm:"foreignKey:CategoryId"`
 	SubCategory *SubCategory `json:"subCategory,omitempty" gorm:"foreignKey:SubCategoryId"`
 	Author      *User        `json:"author,omitempty"      gorm:"foreignKey:AuthorId"`
+	StatKit     *StatKit     `json:"statKit,omitempty"     gorm:"foreignKey:StatKitId"`
 
-	Name        string `json:"name"        gorm:"not null;size:255"`
+	Name        string `json:"name"        gorm:"not null;size:255;index"`
 	SubTitle    string `json:"subtitle"    gorm:"column:subtitle;size:255"`
 	Description string `json:"description" gorm:"type:text"`
 
-	Label   string   `json:"label" gorm:"size:255"`
+	Label   string   `json:"label" gorm:"size:255;index"`
 	Gallery []string `json:"gallery" gorm:"serializer:json;type:jsonb"`
 
 	Tags     []Tag     `json:"tags" gorm:"many2many:card_tags;constraint:OnDelete:CASCADE;"`
 	Related  []Card    `json:"related,omitempty" gorm:"many2many:card_related;constraint:OnDelete:CASCADE;"`
 	Comments []Comment `json:"comments,omitempty" gorm:"foreignKey:CardId;constraint:OnDelete:CASCADE;"`
 
-	CreatedAt time.Time `json:"createdAt"`
-	UpdatedAt time.Time `json:"updatedAt"`
+	Timestamps
 }
 
 type Comment struct {
@@ -67,8 +86,7 @@ type Comment struct {
 	Message string   `json:"message" gorm:"not null;type:text"`
 	Files   []string `json:"files"   gorm:"serializer:json;type:jsonb"`
 
-	CreatedAt time.Time `json:"createdAt"`
-	UpdatedAt time.Time `json:"updatedAt"`
+	Timestamps
 }
 
 type Tag struct {
@@ -78,12 +96,12 @@ type Tag struct {
 
 type RefreshToken struct {
 	IdType
-	UserId     int        `json:"userId"     gorm:"index;not null"`
-	TokenHash  string     `json:"-"          gorm:"not null;uniqueIndex;size:64"`
-	Family     string     `json:"-"          gorm:"index;not null;size:36"`
-	ExpiresAt  time.Time  `json:"expiresAt"  gorm:"not null;index"`
+	UserId     int        `json:"userId"    gorm:"index;not null"`
+	TokenHash  string     `json:"-"         gorm:"not null;uniqueIndex;size:64"`
+	Family     string     `json:"-"         gorm:"index;not null;size:36"`
+	ExpiresAt  time.Time  `json:"expiresAt" gorm:"not null;index"`
 	RevokedAt  *time.Time `json:"revokedAt,omitempty"`
-	ReplacedBy string     `json:"-"          gorm:"size:64"`
+	ReplacedBy string     `json:"-"         gorm:"size:64"`
 	CreatedAt  time.Time  `json:"createdAt"`
 }
 
@@ -97,5 +115,7 @@ type User struct {
 	ResetToken *string `json:"-" gorm:"uniqueIndex;size:64"`
 
 	PasswordHash  string         `json:"-" gorm:"not null;size:255"`
-	RefreshTokens []RefreshToken `json:"-" gorm:"foreignKey:UserId"`
+	RefreshTokens []RefreshToken `json:"-" gorm:"foreignKey:UserId;constraint:OnDelete:CASCADE;"`
+
+	Timestamps
 }

@@ -2,7 +2,7 @@ package auth
 
 import (
 	"context"
-	"dragonfieldserver/gen/api/auth"
+	"dfserver/gen/api/auth"
 	"strings"
 
 	"log/slog"

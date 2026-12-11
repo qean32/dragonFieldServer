@@ -7,10 +7,10 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	user "dragonfieldserver/gen/api/user"
-	authpkg "dragonfieldserver/pkg/auth"
-	"dragonfieldserver/pkg/model"
-	"dragonfieldserver/pkg/repository"
+	user "dfserver/gen/api/user"
+	authpkg "dfserver/pkg/auth"
+	"dfserver/pkg/model"
+	"dfserver/pkg/repository"
 )
 
 type UserServer struct {

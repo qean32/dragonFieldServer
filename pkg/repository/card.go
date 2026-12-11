@@ -9,9 +9,9 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 	"gorm.io/gorm"
 
-	"dragonfieldserver/gen/api/card"
-	authpkg "dragonfieldserver/pkg/auth"
-	"dragonfieldserver/pkg/model"
+	"dfserver/gen/api/card"
+	authpkg "dfserver/pkg/auth"
+	"dfserver/pkg/model"
 )
 
 type FileStorage interface {
@@ -302,15 +302,13 @@ func (r *cardRepository) UpdateCard(ctx context.Context, req *card.UpdateCardReq
 		}
 	}
 
-	if req.TagIds != nil {
+	if ids := req.GetTagIds(); len(ids) > 0 {
 		var tags []model.Tag
-		if len(req.GetTagIds()) > 0 {
-			if err := r.db.WithContext(ctx).Find(&tags, req.GetTagIds()).Error; err != nil {
-				return nil, Wrap(err, "load tags")
-			}
-			if len(tags) != len(req.GetTagIds()) {
-				return nil, ErrTagsNotFound
-			}
+		if err := r.db.WithContext(ctx).Find(&tags, ids).Error; err != nil {
+			return nil, Wrap(err, "load tags")
+		}
+		if len(tags) != len(ids) {
+			return nil, ErrTagsNotFound
 		}
 		if err := r.db.WithContext(ctx).
 			Model(&model.Card{IdType: model.IdType{Id: int(req.GetId())}}).
@@ -319,19 +317,17 @@ func (r *cardRepository) UpdateCard(ctx context.Context, req *card.UpdateCardReq
 		}
 	}
 
-	if req.RelatedIds != nil {
+	if ids := req.GetRelatedIds(); len(ids) > 0 {
 		var related []model.Card
-		if len(req.GetRelatedIds()) > 0 {
-			if err := r.db.WithContext(ctx).Find(&related, req.GetRelatedIds()).Error; err != nil {
-				return nil, Wrap(err, "load related")
-			}
-			if len(related) != len(req.GetRelatedIds()) {
-				return nil, ErrRelatedNotFound
-			}
-			for _, id := range req.GetRelatedIds() {
-				if int(id) == int(req.GetId()) {
-					return nil, ErrSelfRelated
-				}
+		if err := r.db.WithContext(ctx).Find(&related, ids).Error; err != nil {
+			return nil, Wrap(err, "load related")
+		}
+		if len(related) != len(ids) {
+			return nil, ErrRelatedNotFound
+		}
+		for _, id := range ids {
+			if int(id) == int(req.GetId()) {
+				return nil, ErrSelfRelated
 			}
 		}
 		if err := r.db.WithContext(ctx).
@@ -340,6 +336,7 @@ func (r *cardRepository) UpdateCard(ctx context.Context, req *card.UpdateCardReq
 			return nil, Wrap(err, "replace related")
 		}
 	}
+	// Когда related_ids не передан или пуст — текущие связанные карточки сохраняются без изменений.
 
 	live := map[string]struct{}{}
 	if finalLabel != "" {

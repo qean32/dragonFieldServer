@@ -20,13 +20,11 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	CardService_CreateCard_FullMethodName    = "/card.CardService/CreateCard"
-	CardService_UpdateCard_FullMethodName    = "/card.CardService/UpdateCard"
-	CardService_DeleteCard_FullMethodName    = "/card.CardService/DeleteCard"
-	CardService_CreateComment_FullMethodName = "/card.CardService/CreateComment"
-	CardService_DeleteComment_FullMethodName = "/card.CardService/DeleteComment"
-	CardService_GetCard_FullMethodName       = "/card.CardService/GetCard"
-	CardService_GetCards_FullMethodName      = "/card.CardService/GetCards"
+	CardService_CreateCard_FullMethodName = "/card.CardService/CreateCard"
+	CardService_UpdateCard_FullMethodName = "/card.CardService/UpdateCard"
+	CardService_DeleteCard_FullMethodName = "/card.CardService/DeleteCard"
+	CardService_GetCard_FullMethodName    = "/card.CardService/GetCard"
+	CardService_GetCards_FullMethodName   = "/card.CardService/GetCards"
 )
 
 // CardServiceClient is the client API for CardService service.
@@ -36,8 +34,6 @@ type CardServiceClient interface {
 	CreateCard(ctx context.Context, in *CreateCardRequest, opts ...grpc.CallOption) (*Card, error)
 	UpdateCard(ctx context.Context, in *UpdateCardRequest, opts ...grpc.CallOption) (*Card, error)
 	DeleteCard(ctx context.Context, in *DeleteCardRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
-	CreateComment(ctx context.Context, in *CreateCommentRequest, opts ...grpc.CallOption) (*Comment, error)
-	DeleteComment(ctx context.Context, in *DeleteCommentRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	GetCard(ctx context.Context, in *GetCardRequest, opts ...grpc.CallOption) (*Card, error)
 	GetCards(ctx context.Context, in *GetCardsRequest, opts ...grpc.CallOption) (*GetCardsResponse, error)
 }
@@ -80,26 +76,6 @@ func (c *cardServiceClient) DeleteCard(ctx context.Context, in *DeleteCardReques
 	return out, nil
 }
 
-func (c *cardServiceClient) CreateComment(ctx context.Context, in *CreateCommentRequest, opts ...grpc.CallOption) (*Comment, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(Comment)
-	err := c.cc.Invoke(ctx, CardService_CreateComment_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *cardServiceClient) DeleteComment(ctx context.Context, in *DeleteCommentRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(emptypb.Empty)
-	err := c.cc.Invoke(ctx, CardService_DeleteComment_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
 func (c *cardServiceClient) GetCard(ctx context.Context, in *GetCardRequest, opts ...grpc.CallOption) (*Card, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(Card)
@@ -127,8 +103,6 @@ type CardServiceServer interface {
 	CreateCard(context.Context, *CreateCardRequest) (*Card, error)
 	UpdateCard(context.Context, *UpdateCardRequest) (*Card, error)
 	DeleteCard(context.Context, *DeleteCardRequest) (*emptypb.Empty, error)
-	CreateComment(context.Context, *CreateCommentRequest) (*Comment, error)
-	DeleteComment(context.Context, *DeleteCommentRequest) (*emptypb.Empty, error)
 	GetCard(context.Context, *GetCardRequest) (*Card, error)
 	GetCards(context.Context, *GetCardsRequest) (*GetCardsResponse, error)
 	mustEmbedUnimplementedCardServiceServer()
@@ -149,12 +123,6 @@ func (UnimplementedCardServiceServer) UpdateCard(context.Context, *UpdateCardReq
 }
 func (UnimplementedCardServiceServer) DeleteCard(context.Context, *DeleteCardRequest) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteCard not implemented")
-}
-func (UnimplementedCardServiceServer) CreateComment(context.Context, *CreateCommentRequest) (*Comment, error) {
-	return nil, status.Error(codes.Unimplemented, "method CreateComment not implemented")
-}
-func (UnimplementedCardServiceServer) DeleteComment(context.Context, *DeleteCommentRequest) (*emptypb.Empty, error) {
-	return nil, status.Error(codes.Unimplemented, "method DeleteComment not implemented")
 }
 func (UnimplementedCardServiceServer) GetCard(context.Context, *GetCardRequest) (*Card, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetCard not implemented")
@@ -237,42 +205,6 @@ func _CardService_DeleteCard_Handler(srv interface{}, ctx context.Context, dec f
 	return interceptor(ctx, in, info, handler)
 }
 
-func _CardService_CreateComment_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(CreateCommentRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(CardServiceServer).CreateComment(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: CardService_CreateComment_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(CardServiceServer).CreateComment(ctx, req.(*CreateCommentRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _CardService_DeleteComment_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(DeleteCommentRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(CardServiceServer).DeleteComment(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: CardService_DeleteComment_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(CardServiceServer).DeleteComment(ctx, req.(*DeleteCommentRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
 func _CardService_GetCard_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(GetCardRequest)
 	if err := dec(in); err != nil {
@@ -327,14 +259,6 @@ var CardService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "DeleteCard",
 			Handler:    _CardService_DeleteCard_Handler,
-		},
-		{
-			MethodName: "CreateComment",
-			Handler:    _CardService_CreateComment_Handler,
-		},
-		{
-			MethodName: "DeleteComment",
-			Handler:    _CardService_DeleteComment_Handler,
 		},
 		{
 			MethodName: "GetCard",

@@ -7,8 +7,8 @@ import (
 	"google.golang.org/protobuf/types/known/emptypb"
 	"gorm.io/gorm"
 
-	tag "dragonfieldserver/gen/api/tag"
-	"dragonfieldserver/pkg/model"
+	tag "dfserver/gen/api/tag"
+	"dfserver/pkg/model"
 )
 
 type TagRepository interface {

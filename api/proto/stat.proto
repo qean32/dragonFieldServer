@@ -1,0 +1,96 @@
+syntax = "proto3";
+
+package stat;
+
+option go_package = "/stat;stat";
+
+import "google/protobuf/empty.proto";
+
+service StatService {
+  rpc CreateStat(CreateStatRequest) returns (Stat);
+  rpc UpdateStat(UpdateStatRequest) returns (Stat);
+  rpc DeleteStat(DeleteStatRequest) returns (google.protobuf.Empty);
+  rpc GetStat(GetStatRequest) returns (Stat);
+  rpc GetStats(GetStatsRequest) returns (GetStatsResponse);
+
+  rpc CreateStatKit(CreateStatKitRequest) returns (StatKit);
+  rpc UpdateStatKit(UpdateStatKitRequest) returns (StatKit);
+  rpc DeleteStatKit(DeleteStatKitRequest) returns (google.protobuf.Empty);
+  rpc GetStatKit(GetStatKitRequest) returns (StatKit);
+  rpc GetStatKits(GetStatKitsRequest) returns (GetStatKitsResponse);
+}
+
+message Stat {
+  int32 id = 1;
+  string name = 2;
+  string description = 3;
+  string formula = 4;
+}
+
+message StatKit {
+  int32 id = 1;
+  string name = 2;
+  repeated Stat stats = 3;
+}
+
+message CreateStatRequest {
+  string name = 1;
+  string description = 2;
+  string formula = 3;
+}
+
+message UpdateStatRequest {
+  int32 id = 1;
+  optional string name = 2;
+  optional string description = 3;
+  optional string formula = 4;
+}
+
+message DeleteStatRequest {
+  int32 id = 1;
+}
+
+message GetStatRequest {
+  int32 id = 1;
+}
+
+message GetStatsRequest {
+  int32 skip = 1;
+  int32 take = 2;
+  optional string search = 3;
+}
+
+message GetStatsResponse {
+  repeated Stat data = 1;
+  int32 total = 2;
+}
+
+message CreateStatKitRequest {
+  string name = 1;
+  repeated int32 stat_ids = 2;
+}
+
+message UpdateStatKitRequest {
+  int32 id = 1;
+  optional string name = 2;
+  repeated int32 stat_ids = 3;
+}
+
+message DeleteStatKitRequest {
+  int32 id = 1;
+}
+
+message GetStatKitRequest {
+  int32 id = 1;
+}
+
+message GetStatKitsRequest {
+  int32 skip = 1;
+  int32 take = 2;
+  optional string search = 3;
+}
+
+message GetStatKitsResponse {
+  repeated StatKit data = 1;
+  int32 total = 2;
+}

@@ -120,7 +120,7 @@ func (x *CreateTagRequest) GetName() string {
 
 type GetTagsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Search        *string                `protobuf:"bytes,3,opt,name=search,proto3,oneof" json:"search,omitempty"`
+	Search        *string                `protobuf:"bytes,1,opt,name=search,proto3,oneof" json:"search,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -261,7 +261,7 @@ const file_tag_proto_rawDesc = "" +
 	"\x10CreateTagRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\"8\n" +
 	"\x0eGetTagsRequest\x12\x1b\n" +
-	"\x06search\x18\x03 \x01(\tH\x00R\x06search\x88\x01\x01B\t\n" +
+	"\x06search\x18\x01 \x01(\tH\x00R\x06search\x88\x01\x01B\t\n" +
 	"\a_search\"/\n" +
 	"\x0fGetTagsResponse\x12\x1c\n" +
 	"\x04data\x18\x01 \x03(\v2\b.tag.TagR\x04data\"\"\n" +

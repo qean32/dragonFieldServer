@@ -1,0 +1,11 @@
+syntax = "proto3";
+
+package file;
+
+option go_package = "/file;file";
+
+message FileUpload {
+  string filename = 1;
+  string mime_type = 2;
+  bytes content = 3;
+}

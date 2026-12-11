@@ -10,7 +10,7 @@ service TagService {
   rpc CreateTag(CreateTagRequest) returns (Tag);
   rpc DeleteTag(DeleteTagRequest) returns (google.protobuf.Empty);
 
-  rpc GetTags(GetTagsRequest)   returns (GetTagsResponse);
+  rpc GetTags(GetTagsRequest) returns (GetTagsResponse);
 }
 
 message Tag {
@@ -23,7 +23,7 @@ message CreateTagRequest {
 }
 
 message GetTagsRequest {
-  optional string search = 3;
+  optional string search = 1;
 }
 
 message GetTagsResponse {

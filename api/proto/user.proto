@@ -11,7 +11,11 @@ service UserService {
   rpc GetUsers(GetUsersRequest) returns (GetUsersResponse);
 }
 
-message PublicUser { int32 id = 1; string name = 2; string bio = 3; }
+message PublicUser {
+  int32 id = 1;
+  string name = 2;
+  string bio = 3;
+}
 
 message User {
   int32 id = 1;

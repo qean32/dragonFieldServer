@@ -10,17 +10,17 @@ import (
 
 	"github.com/golang-jwt/jwt/v5"
 
-	"dragonfieldserver/pkg/model"
+	"dfserver/pkg/model"
 )
 
 const (
 	accessTokenTTL = 15 * time.Minute
-	jwtIssuer      = "dragonfieldserver"
+	jwtIssuer      = "dfserver"
 )
 
 type Claims struct {
 	UserId int    `json:"user_id"`
-	Id int    `json:"id"`
+	Id     int    `json:"id"`
 	Role   string `json:"role"`
 	Name   string `json:"name"`
 	jwt.RegisteredClaims
@@ -49,7 +49,7 @@ func (m *JWTManager) GenerateAccessToken(user *model.User) (string, error) {
 	now := time.Now()
 	claims := Claims{
 		UserId: user.Id,
-		Id: user.Id,
+		Id:     user.Id,
 		Role:   user.Role,
 		Name:   user.Name,
 		RegisteredClaims: jwt.RegisteredClaims{

@@ -12,10 +12,10 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/emptypb"
 
-	auth "dragonfieldserver/gen/api/auth"
-	authpkg "dragonfieldserver/pkg/auth"
-	"dragonfieldserver/pkg/model"
-	"dragonfieldserver/pkg/repository"
+	auth "dfserver/gen/api/auth"
+	authpkg "dfserver/pkg/auth"
+	"dfserver/pkg/model"
+	"dfserver/pkg/repository"
 )
 
 const (

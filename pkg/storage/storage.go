@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"dragonfieldserver/gen/api/card"
+	"dfserver/gen/api/card"
 )
 
 type LocalStorage struct {

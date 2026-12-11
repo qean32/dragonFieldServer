@@ -1,4 +1,4 @@
-module dragonfieldserver
+module dfserver
 
 go 1.27.3
 

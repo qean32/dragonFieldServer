@@ -12,17 +12,17 @@ import (
 	"google.golang.org/grpc"
 	"gorm.io/gorm"
 
-	"dragonfieldserver/cmd/config"
-	"dragonfieldserver/cmd/interceptor"
-	"dragonfieldserver/gen/api/auth"
-	"dragonfieldserver/gen/api/card"
-	"dragonfieldserver/gen/api/category"
-	"dragonfieldserver/gen/api/tag"
-	"dragonfieldserver/gen/api/user"
-	authpkg "dragonfieldserver/pkg/auth"
-	"dragonfieldserver/pkg/repository"
-	"dragonfieldserver/pkg/service"
-	"dragonfieldserver/pkg/storage"
+	"dfserver/cmd/config"
+	"dfserver/cmd/interceptor"
+	"dfserver/gen/api/auth"
+	"dfserver/gen/api/card"
+	"dfserver/gen/api/category"
+	"dfserver/gen/api/tag"
+	"dfserver/gen/api/user"
+	authpkg "dfserver/pkg/auth"
+	"dfserver/pkg/repository"
+	"dfserver/pkg/service"
+	"dfserver/pkg/storage"
 )
 
 type Server struct {

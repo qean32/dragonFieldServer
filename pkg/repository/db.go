@@ -7,7 +7,7 @@ import (
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 
-	"dragonfieldserver/pkg/model"
+	"dfserver/pkg/model"
 )
 
 func Config(key string) string { return os.Getenv(key) }

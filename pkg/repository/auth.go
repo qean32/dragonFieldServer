@@ -5,7 +5,7 @@ import (
 
 	"gorm.io/gorm"
 
-	"dragonfieldserver/pkg/model"
+	"dfserver/pkg/model"
 )
 
 type AuthRepository interface {

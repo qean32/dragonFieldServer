@@ -2,7 +2,7 @@ package service
 
 import (
 	"context"
-	"dragonfieldserver/pkg/repository"
+	"dfserver/pkg/repository"
 	"errors"
 
 	"google.golang.org/grpc/codes"
