@@ -84,6 +84,84 @@ INSERT INTO public.tags (id, name) VALUES
     (28, 'лор')
 ON CONFLICT (id) DO NOTHING;
 
+-- stats
+INSERT INTO public.stats (id, name, description, formula) VALUES
+    (1,  'Сила',              'Физическая мощь персонажа',                  'str_base + level * 1'),
+    (2,  'Ловкость',          'Координация и скорость реакции',             'dex_base + level * 1'),
+    (3,  'Телосложение',      'Выносливость и здоровье',                    'con_base + level * 1'),
+    (4,  'Интеллект',         'Память, логика и знания',                    'int_base + level * 1'),
+    (5,  'Мудрость',          'Восприятие и интуиция',                     'wis_base + level * 1'),
+    (6,  'Харизма',           'Убеждение и присутствие',                   'cha_base + level * 1'),
+
+    (7,  'Здоровье (HP)',     'Максимальный запас здоровья',                'con_mod * level + class_hp'),
+    (8,  'Мана (MP)',         'Запас магической энергии',                   'int_mod * level + class_mp'),
+    (9,  'Выносливость (SP)', 'Запас физической энергии',                   'con_mod * level + class_sp'),
+
+    (10, 'Инициатива',        'Порядок хода в бою',                         'dex_mod + level / 2'),
+    (11, 'Скорость',          'Скорость перемещения (футы)',                'base_speed + dex_mod * 5'),
+    (12, 'Класс брони (AC)',  'Сложность попадания по персонажу',           '10 + dex_mod + armor_bonus'),
+    (13, 'Атака',             'Бонус к броску атаки',                       'level + str_mod'),
+
+    (14, 'Стойкость',         'Сопротивление физическим эффектам',          'con_mod + level / 2'),
+    (15, 'Реакция',           'Сопротивление ловкости',                     'dex_mod + level / 2'),
+    (16, 'Воля',              'Сопротивление ментальным эффектам',          'wis_mod + level / 2'),
+    (17, 'Восприятие',        'Пассивное внимание',                         '10 + wis_mod + proficiency'),
+
+    (18, 'Урон',              'Базовый урон оружия',                        'weapon_dice + str_mod'),
+    (19, 'Магическая мощь',   'Бонус к урону заклинаний',                   'int_mod + level / 2'),
+    (20, 'Исцеление',         'Сила исцеления',                             'wis_mod + level / 2'),
+
+    (21, 'Скрытность',        'Бонус к скрытным действиям',                 'dex_mod + proficiency'),
+    (22, 'Взлом',             'Бонус к взлому замков',                      'dex_mod + proficiency'),
+    (23, 'Убеждение',         'Бонус к социальным проверкам',               'cha_mod + proficiency'),
+    (24, 'Анализ',            'Бонус к расследованиям',                     'int_mod + proficiency'),
+
+    (25, 'Сопротивление огню',      'Снижение урона огнём',                 'fire_res'),
+    (26, 'Сопротивление холоду',    'Снижение урона холодом',               'cold_res'),
+    (27, 'Сопротивление яду',       'Снижение урона ядом',                  'poison_res'),
+    (28, 'Сопротивление магии',     'Снижение магического урона',           'magic_res'),
+
+    (29, 'Грузоподъёмность',        'Максимальный вес инвентаря',           'str_base * 15'),
+    (30, 'Скорость обучения',       'Множитель получаемого опыта',          '1 + int_mod * 0.05')
+ON CONFLICT (id) DO NOTHING;
+
+-- stat_kits
+INSERT INTO public.stat_kits (id, name) VALUES
+    (1, 'Базовый набор характеристик'),
+    (2, 'Боевые показатели'),
+    (3, 'Ресурсы'),
+    (4, 'Защита'),
+    (5, 'Навыки и проверки'),
+    (6, 'Сопротивления'),
+    (7, 'Экономика')
+ON CONFLICT (id) DO NOTHING;
+
+-- statkit_stats
+INSERT INTO public.statkit_stats (stat_kit_id, stat_id) VALUES
+    -- 1: Базовый набор характеристик
+    (1, 1), (1, 2), (1, 3), (1, 4), (1, 5), (1, 6),
+
+    -- 2: Боевые показатели
+    (2, 10), (2, 11), (2, 12), (2, 13), (2, 18), (2, 19),
+
+    -- 3: Ресурсы
+    (3, 7), (3, 8), (3, 9), (3, 20),
+
+    -- 4: Защита
+    (4, 12), (4, 14), (4, 15), (4, 16), (4, 17),
+
+    -- 5: Навыки и проверки
+    (5, 17), (5, 21), (5, 22), (5, 23), (5, 24),
+
+    -- 6: Сопротивления
+    (6, 25), (6, 26), (6, 27), (6, 28),
+
+    -- 7: Экономика
+    (7, 29), (7, 30)
+ON CONFLICT (stat_kit_id, stat_id) DO NOTHING;
+
 SELECT setval(pg_get_serial_sequence('public.categories',     'id'), (SELECT MAX(id) FROM public.categories),     true);
 SELECT setval(pg_get_serial_sequence('public.sub_categories', 'id'), (SELECT MAX(id) FROM public.sub_categories), true);
 SELECT setval(pg_get_serial_sequence('public.tags',           'id'), (SELECT MAX(id) FROM public.tags),           true);
+SELECT setval(pg_get_serial_sequence('public.stats',          'id'), (SELECT MAX(id) FROM public.stats),          true);
+SELECT setval(pg_get_serial_sequence('public.stat_kits',      'id'), (SELECT MAX(id) FROM public.stat_kits),      true);

@@ -9,7 +9,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_categories_name ON categories (name);
 CREATE TABLE IF NOT EXISTS sub_categories (
     id          SERIAL PRIMARY KEY,
     name        VARCHAR(255) NOT NULL,
-    category_id INTEGER      NOT NULL REFERENCES categories (id) ON DELETE RESTRICT ON UPDATE CASCADE
+    category_id INTEGER      NOT NULL REFERENCES categories (id) ON DELETE CASCADE ON UPDATE CASCADE
 );
 CREATE INDEX IF NOT EXISTS idx_sub_categories_category_id ON sub_categories (category_id);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_sub_categories_category_name ON sub_categories (category_id, name);
@@ -22,7 +22,9 @@ CREATE TABLE IF NOT EXISTS users (
     bio           TEXT         NOT NULL DEFAULT '',
     role          VARCHAR(32)  NOT NULL DEFAULT 'user',
     reset_token   VARCHAR(64),
-    password_hash VARCHAR(255) NOT NULL
+    password_hash VARCHAR(255) NOT NULL,
+    created_at    TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+    updated_at    TIMESTAMPTZ  NOT NULL DEFAULT NOW()
 );
 CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email       ON users (email);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_users_reset_token ON users (reset_token) WHERE reset_token IS NOT NULL;
@@ -35,12 +37,37 @@ CREATE TABLE IF NOT EXISTS tags (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS idx_tags_name ON tags (name);
 
+-- stats
+CREATE TABLE IF NOT EXISTS stats (
+    id          SERIAL PRIMARY KEY,
+    name        VARCHAR(255) NOT NULL,
+    description TEXT         NOT NULL DEFAULT '',
+    formula     TEXT         NOT NULL DEFAULT ''
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_stats_name ON stats (name);
+
+-- stat_kits
+CREATE TABLE IF NOT EXISTS stat_kits (
+    id   SERIAL PRIMARY KEY,
+    name VARCHAR(255) NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_stat_kits_name ON stat_kits (name);
+
+-- statkit_stats (many2many)
+CREATE TABLE IF NOT EXISTS statkit_stats (
+    stat_kit_id INTEGER NOT NULL REFERENCES stat_kits (id) ON DELETE CASCADE,
+    stat_id     INTEGER NOT NULL REFERENCES stats      (id) ON DELETE CASCADE,
+    PRIMARY KEY (stat_kit_id, stat_id)
+);
+CREATE INDEX IF NOT EXISTS idx_statkit_stats_stat_id ON statkit_stats (stat_id);
+
 -- cards
 CREATE TABLE IF NOT EXISTS cards (
     id              SERIAL PRIMARY KEY,
     category_id     INTEGER      NOT NULL REFERENCES categories (id)     ON DELETE RESTRICT ON UPDATE CASCADE,
     sub_category_id INTEGER      NOT NULL REFERENCES sub_categories (id) ON DELETE RESTRICT ON UPDATE CASCADE,
     author_id       INTEGER      NOT NULL REFERENCES users (id)          ON DELETE RESTRICT ON UPDATE CASCADE,
+    stat_kit_id     INTEGER               REFERENCES stat_kits (id)      ON DELETE SET NULL ON UPDATE CASCADE,
     attributes      JSONB        NOT NULL DEFAULT '{}'::jsonb,
     name            VARCHAR(255) NOT NULL,
     subtitle        VARCHAR(255) NOT NULL DEFAULT '',
@@ -53,6 +80,7 @@ CREATE TABLE IF NOT EXISTS cards (
 CREATE INDEX IF NOT EXISTS idx_cards_category_id     ON cards (category_id);
 CREATE INDEX IF NOT EXISTS idx_cards_sub_category_id ON cards (sub_category_id);
 CREATE INDEX IF NOT EXISTS idx_cards_author_id       ON cards (author_id);
+CREATE INDEX IF NOT EXISTS idx_cards_stat_kit_id     ON cards (stat_kit_id);
 CREATE INDEX IF NOT EXISTS idx_cards_created_at      ON cards (created_at DESC);
 
 -- card_tags (many2many)

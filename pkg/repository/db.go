@@ -17,7 +17,7 @@ func Open() (*gorm.DB, error) {
 	port := "5432"
 	user := "postgres"
 	password := "zxczxc123"
-	name := "dragonfielddb"
+	name := "dfdb"
 
 	dsn := fmt.Sprintf(
 		"host=%s port=%s user=%s password=%s dbname=%s sslmode=disable TimeZone=Europe/Samara",
