@@ -129,8 +129,9 @@ func (r *userRepository) GetUsers(ctx context.Context, req *user.GetUsersRequest
 	}
 
 	q := r.db.WithContext(ctx).Model(&model.User{})
-	if req.Search != nil && req.GetSearch() != "" {
-		like := "%" + req.GetSearch() + "%"
+
+	if search := req.GetSearch(); search != "" {
+		like := "%" + search + "%"
 		q = q.Where("name ILIKE ? OR email ILIKE ?", like, like)
 	}
 
